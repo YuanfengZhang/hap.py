@@ -1,0 +1,75 @@
+name: Release hap.py
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version for a build and test without publication
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate the release inputs
+        env:
+          VERSION: ${{ inputs.version || github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ $VERSION =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)(\.[0-9]+)?)?$ ]]
+          git merge-base --is-ancestor HEAD origin/master
+          dep=$(cat packaging/dependency-image.txt)
+          [[ $dep == "ghcr.io/${GITHUB_REPOSITORY,,}-dependencies@"* && ${dep##*@} =~ ^sha256:[0-9a-f]{64}$ ]]
+          awk -v key="## $VERSION" '{sub(/\r$/, "")} /^## / {on=($0==key); hits+=on; next} on {print; if(NF) lines++} END {if(hits!=1 || !lines) exit 1}' RELEASES.md > "$RUNNER_TEMP/notes.md"
+          printf 'VERSION=%s\nREV=%s\nDEP=%s\nIMAGE=ghcr.io/%s\n' "$VERSION" "$(git rev-parse HEAD)" "$dep" "${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - name: Authenticate to GHCR
+        env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build or retrieve the exact image on retry
+        run: |
+          set -euo pipefail
+          if [[ $GITHUB_EVENT_NAME == push ]] && docker pull "$IMAGE:$VERSION" 2> "$RUNNER_TEMP/pull.err"; then
+            echo 'ALREADY_PUBLISHED=true' >> "$GITHUB_ENV"
+          else
+            if [[ $GITHUB_EVENT_NAME == push ]]; then
+              grep -Ei 'manifest unknown|manifest.*not found' "$RUNNER_TEMP/pull.err" || { cat "$RUNNER_TEMP/pull.err"; exit 1; }
+            fi
+            docker pull "$DEP"
+            docker build --network=none --platform linux/amd64 --build-arg DEPENDENCY_IMAGE="$DEP" \
+              --build-arg HAPPY_VERSION="$VERSION" --build-arg SOURCE_REVISION="$REV" -t "$IMAGE:$VERSION" .
+          fi
+          test "$(docker image inspect "$IMAGE:$VERSION" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$REV"
+          test "$(docker image inspect "$IMAGE:$VERSION" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "$VERSION"
+      - name: Test the image without network access
+        run: docker run --rm --network none "$IMAGE:$VERSION" bash /opt/happy-source/src/sh/test_release_image.sh "$VERSION"
+      - name: Publish tested image and GitHub release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ ${ALREADY_PUBLISHED:-false} != true ]]; then docker push "$IMAGE:$VERSION"; fi
+          ref=$(docker image inspect "$IMAGE:$VERSION" --format '{{index .RepoDigests 0}}')
+          [[ $ref == "$IMAGE@sha256:"* ]]
+          notes="$RUNNER_TEMP/notes.md"
+          printf '\nLinux/amd64: `%s:%s`\n\nImmutable image: `%s`\n' "$IMAGE" "$VERSION" "$ref" >> "$notes"
+          if gh release view "$VERSION" --json body --jq .body > "$RUNNER_TEMP/existing"; then
+            grep -F -- "$ref" "$RUNNER_TEMP/existing"
+          else
+            flags=(); if [[ $VERSION == *-* ]]; then flags+=(--prerelease --latest=false); fi
+            gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file "$notes" "${flags[@]}"
+          fi
