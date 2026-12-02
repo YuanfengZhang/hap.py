@@ -87,7 +87,7 @@ VariantInput::VariantInput(
     bool primitive_split,
     bool homref_output,
     int64_t leftshift_limit,
-    bool collect_raw
+    bool collect_raw, bool project_genotypes, bool keep_hom_ref
     ) : _impl(new VariantInputImpl())
 {
     _impl->ref_fasta = _ref_fasta;
@@ -138,7 +138,7 @@ VariantInput::VariantInput(
 
     if (splitalleles)
     {
-        _impl->p_allele_splitter = std::move(std::unique_ptr<VariantAlleleSplitter>(new VariantAlleleSplitter()));
+        _impl->p_allele_splitter = std::move(std::unique_ptr<VariantAlleleSplitter>(new VariantAlleleSplitter(project_genotypes, keep_hom_ref)));
         _impl->proc.addStep(*_impl->p_allele_splitter);
     }
 

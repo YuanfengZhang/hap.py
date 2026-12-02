@@ -1,8 +1,8 @@
 chr21	20001394	.	C	G	0	.	BS=20001394;XCMP=TP:match:gt_het:gt_het:simple:match;VTC=nuc__s,al__s,het__rs	GT:BD:BK:BI:BVT:BLT:QQ	0|1:TP:gm:tv:SNP:het:0	0/1:TP:gm:tv:SNP:het:0
 chr21	20001602	.	A	G	0	.	BS=20001602;XCMP=FP:gtmismatch:gt_het:gt_homalt:simple:mismatch;VTC=nuc__s,al__s,het__rs,homalt__s	GT:BD:BK:BI:BVT:BLT:QQ	0|1:FN:am:ti:SNP:het:.	1/1:FP:am:ti:SNP:homalt:0
 chr21	20004839	.	AGTGT	A,AGT	0	.	BS=20004839;XCMP=FN:missing:gt_hetalt:.:simple:mismatch;VTC=nuc__d,al__d,hetalt__d,nocall__nc	GT:BD:BK:BI:BVT:BLT:QQ	2/1:FN:.:d1_5:INDEL:hetalt:.	./.:.:.:.:NOCALL:nocall:0
-chr21	20004839	.	AGTGT	A	0	.	BS=20004839;XCMP=FP:missing:.:gt_het:simple:mismatch;VTC=nuc__d,al__d,het__rd,nocall__nc	GT:BD:BK:BI:BVT:BLT:QQ	./.:.:.:.:NOCALL:nocall:.	0/1:FP:.:d1_5:INDEL:het:0
-chr21	20004843	.	TGT	T	0	.	BS=20004839;XCMP=FP:missing:.:gt_het:simple:mismatch;VTC=nuc__d,al__d,het__rd,nocall__nc	GT:BD:BK:BI:BVT:BLT:QQ	./.:.:.:.:NOCALL:nocall:.	0/1:FP:.:d1_5:INDEL:het:0
+chr21	20004839	.	AGTGT	A	0	.	BS=20004839;XCMP=FP:missing:.:gt_het:simple:mismatch;VTC=nuc__d,al__d,het__rd,nocall__nc	GT:BD:BK:BI:BVT:BLT:QQ	./.:.:.:.:NOCALL:nocall:.	1|0:FP:.:d1_5:INDEL:het:0
+chr21	20004843	.	TGT	T	0	.	BS=20004839;XCMP=FP:missing:.:gt_het:simple:mismatch;VTC=nuc__d,al__d,het__rd,nocall__nc	GT:BD:BK:BI:BVT:BLT:QQ	./.:.:.:.:NOCALL:nocall:.	0|1:FP:.:d1_5:INDEL:het:0
 chr21	20183772	.	CCA	C	898	.	BS=20183772;XCMP=FP:missing:.:gt_het:simple:mismatch;VTC=nuc__d,al__d,het__rd,nocall__nc	GT:BD:BK:BI:BVT:BLT:QQ	./.:.:.:.:NOCALL:nocall:.	0/1:FP:.:d1_5:INDEL:het:898
 chr21	20183776	.	AT	A	0	.	BS=20183772;XCMP=FN:missing:gt_het:.:simple:mismatch;VTC=nuc__d,al__d,het__rd,nocall__nc	GT:BD:BK:BI:BVT:BLT:QQ	1|0:FN:.:d1_5:INDEL:het:.	./.:.:.:.:NOCALL:nocall:0
 chr21	20183777	.	T	A	180	.	BS=20183772;XCMP=FP:missing:.:gt_het:simple:mismatch;VTC=nuc__s,al__s,het__rs,nocall__nc	GT:BD:BK:BI:BVT:BLT:QQ	./.:.:.:.:NOCALL:nocall:.	0/1:FP:.:tv:SNP:het:180

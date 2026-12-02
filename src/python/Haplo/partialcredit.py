@@ -53,6 +53,8 @@ def preprocessWrapper(file_and_location, args):
               args["leftshift"],
               shlex.quote(args["reference"]))
 
+    if args["keep_hom_ref"]:
+        to_run += " --keep-hom-ref"
     if args["haploid_x"]:
         to_run += " --haploid-x 1"
 
@@ -104,7 +106,7 @@ def blocksplitWrapper(location_str, bargs):
     try:
         tf.close()
 
-        to_run = "blocksplit %s -l %s -o %s --window %i --nblocks %i -f 0" % \
+        to_run = "blocksplit %s -l %s -o %s --window %i --nblocks %i -f 0 --preprocess-blocks" % \
                  (shlex.quote(bargs["vcf"]),
                   shlex.quote(location_str),
                   shlex.quote(tf.name),
@@ -158,7 +160,8 @@ def partialCredit(vcfname,
                   window=10000,
                   leftshift=True,
                   decompose=True,
-                  haploid_x=False):
+                  haploid_x=False,
+                  keep_hom_ref=False):
     """ Partial-credit-process a VCF file according to our args """
 
     pool = getPool(int(threads))
@@ -210,6 +213,7 @@ def partialCredit(vcfname,
                                "decompose": decompose,
                                "leftshift": leftshift,
                                "haploid_x": haploid_x,
+                               "keep_hom_ref": keep_hom_ref,
                                "bcf": outputname.endswith(".bcf")})
 
             if None in res:

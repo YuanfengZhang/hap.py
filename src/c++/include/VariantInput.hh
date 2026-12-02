@@ -42,6 +42,9 @@
 #include <list>
 
 namespace variant {
+    constexpr int64_t preprocess_shift_limit = 1024;
+    // Allow one base each for an insertion atom and its VCF left anchor.
+    constexpr int64_t preprocess_anchor_margin = 2;
     class VariantInput {
     public:
         VariantInput(
@@ -57,7 +60,9 @@ namespace variant {
             bool primitive_split = false,
             bool homref_output = false,
             int64_t leftshift_limit = -1,
-            bool collect_raw = false
+            bool collect_raw = false,
+            bool project_genotypes = false,
+            bool keep_hom_ref = false
         );
         ~VariantInput();
 

@@ -54,6 +54,7 @@
 #include "variant/VariantAlleleUniq.hh"
 #include "variant/VariantCallsOnly.hh"
 
+#include <map>
 #include <iostream>
 #include <fstream>
 #include <chrono>
@@ -85,6 +86,7 @@ int main(int argc, char* argv[]) {
     std::string out_errors = "";
 
     int64_t blimit = -1;
+    bool keep_hom_ref = false;
     bool progress = false;
     int progress_seconds = 10;
 
@@ -97,6 +99,7 @@ int main(int argc, char* argv[]) {
         // Declare the supported options.
         po::options_description desc("Allowed options");
         desc.add_options()
+            ("keep-hom-ref", po::bool_switch(&keep_hom_ref), "Keep explicit reference genotypes at concrete ALT alleles.")
             ("help,h", "produce help message")
             ("version", "Show version")
             ("input-vcf", po::value<std::string>(), "VCF files to preprocess (use file:sample for a specific sample column).")
@@ -238,7 +241,7 @@ int main(int argc, char* argv[]) {
     try
     {
         VariantReader vr;
-        vr.setReturnHomref(false);
+        vr.setReturnHomref(keep_hom_ref);
         if(haploid_X)
         {
             vr.setFixChrXGTs(haploid_X);
@@ -261,27 +264,26 @@ int main(int argc, char* argv[]) {
             ref_fasta.c_str(),
             preprocess || leftshift,          // bool leftshift
             true,          // bool refpadding
-            true,                // bool trimalleles = false, (remove unused alleles)
+            !keep_hom_ref,       // bool trimalleles = false, (remove unused alleles)
             preprocess || leftshift,      // bool splitalleles = false,
             ( preprocess || leftshift ) ? 2 : 0,  // int mergebylocation = false,
             true,                // bool uniqalleles = false,
-            true,                // bool calls_only = true,
+            !keep_hom_ref,       // bool calls_only = true,
             false,               // bool homref_split = false // this is handled by calls_only
             preprocess,          // bool primitives = false
             false,               // bool homref_output
-            leftshift ? 1024 : 0, // int64_t leftshift_limit
-            false
+            leftshift ? preprocess_shift_limit : 0, // int64_t leftshift_limit
+            false, true, keep_hom_ref
             );
 
         VariantProcessor & vp = vi.getProcessor();
 
         vp.setReader(vr, VariantBufferMode::buffer_block, 10*30);
 
-        bool stop_after_chr_change = false;
+        vr.setInputRange(chr, start, end);
         if(chr != "")
         {
             vp.rewind(chr.c_str(), start);
-            stop_after_chr_change = true;
         }
 
         VariantWriter vw(out_vcf.c_str(), ref_fasta.c_str());
@@ -308,6 +310,16 @@ int main(int argc, char* argv[]) {
 
         auto start_time = std::chrono::high_resolution_clock::now();
         auto last_time = std::chrono::high_resolution_clock::now();
+        const int64_t max_backtrack = (leftshift ? preprocess_shift_limit : 0) + preprocess_anchor_margin;
+        std::multimap<int64_t, Variants> pending;
+        std::string buffered_chr;
+        const auto drain = [&](decltype(pending)::iterator until) {
+            for (auto it = pending.begin(); it != until; ++it)
+            {
+                vw.put(it->second);
+            }
+            pending.erase(pending.begin(), until);
+        };
         while(vp.advance())
         {
             if(blimit > 0 && nrecs++ > blimit)
@@ -317,25 +329,15 @@ int main(int argc, char* argv[]) {
             }
             Variants & v = vp.current();
 
-            if(end != -1 && (v.pos > end || (chr.size() != 0 && chr != v.chr)))
+            if (v.chr != buffered_chr)
             {
-                // reached end
-                break;
+                drain(pending.end());
+                buffered_chr = v.chr;
             }
-
-            if(stop_after_chr_change && chr.size() != 0 && chr != v.chr)
-            {
-                // reached end of chr
-                break;
-            }
-
-            if(chr.size() == 0)
-            {
-                chr = v.chr;
-            }
-
-            chr = v.chr;
-            vw.put(v);
+            // Later input cannot shift below this bound. Keep ties in insertion order.
+            const int64_t floor = vp.blockStart() - max_backtrack;
+            drain(pending.lower_bound(floor));
+            pending.emplace(v.pos, v);
 
             if(progress)
             {
@@ -362,6 +364,7 @@ int main(int argc, char* argv[]) {
                 }
             }
         }
+        drain(pending.end());
     }
     catch(std::runtime_error &e)
     {

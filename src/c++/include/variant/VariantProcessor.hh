@@ -79,6 +79,9 @@ public:
      */
     bool advance();
 
+    /** Return the first zero-based input position of the block producing the current output. */
+    int64_t blockStart() const;
+
     /** put back a variant to the last stage */
     void putBack(Variants const & v);
 private:

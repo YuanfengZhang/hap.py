@@ -1,14 +1,11 @@
 Building and running containers
 ==============================
 
-Docker and Singularity images built from this source include
-Python 3, hap.py, bcftools, samtools, RTG Tools, and Java.
+Docker and Singularity images built from this source include Python 3, hap.py, bcftools, samtools, RTG Tools, and Java.
 
 ## Requirements
 
-Build on Linux x86-64 using Docker or Git and Singularity. Network access is
-required to retrieve the base image and dependencies. Reference genomes and
-benchmark datasets must be provided when running a comparison.
+Build on Linux x86-64 using Docker or Git and Singularity. Network access is required to retrieve the base image and dependencies. Reference genomes and benchmark datasets must be provided when running a comparison.
 
 ## Build with Docker
 
@@ -31,8 +28,7 @@ Then build hap.py using these dependencies:
 docker build -t hap.py-py3 .
 ```
 
-The dependency image can be reused when rebuilding hap.py after source changes.
-The application build installs hap.py and runs the native unit tests.
+The dependency image can be reused when rebuilding hap.py after source changes. The application build installs hap.py and runs the native unit tests.
 
 To use a different dependency image or version label, pass build arguments:
 
@@ -50,8 +46,7 @@ Check the installed version:
 docker run --rm hap.py-py3 hap.py --version
 ```
 
-Running the image without a command displays hap.py help. To run a tool, specify
-its name after the image name:
+Running the image without a command displays hap.py help. To run a tool, specify its name after the image name:
 
 ```bash
 docker run --rm hap.py-py3 hap.py --help
@@ -61,8 +56,7 @@ docker run --rm hap.py-py3 som.py --help
 
 ## Test the Docker image
 
-The container test creates a small reference sequence, truth and query VCFs,
-and a confident-region BED. No additional test data is required.
+The container test creates a small reference sequence, truth and query VCFs, and a confident-region BED. No additional test data is required.
 
 Run it from the repository directory:
 
@@ -76,9 +70,7 @@ docker run --rm \
   --work-dir /work/engines
 ```
 
-The test runs three comparison engines with one and two threads. It checks
-variant counts, precision, recall, F1 score, output files, and agreement between
-thread counts. A successful run prints:
+The test runs three comparison engines with one and two threads. It checks variant counts, precision, recall, F1 score, output files, and agreement between thread counts. A successful run prints:
 
 ```text
 PASS xcmp threads=1
@@ -89,17 +81,13 @@ PASS scmp-somatic threads=1
 PASS scmp-somatic threads=2
 ```
 
-Inputs, reports, and per-comparison logs are saved under `test-results/engines`.
-The `results.json` file lists completed comparisons. The test exits with a
-nonzero status if a comparison or check fails.
+Inputs, reports, and per-comparison logs are saved under `test-results/engines`. The `results.json` file lists completed comparisons. The test exits with a nonzero status if a comparison or check fails.
 
-The directory passed to `--work-dir` must not already exist. To repeat the test,
-choose another directory, such as `/work/engines-2`.
+The directory passed to `--work-dir` must not already exist. To repeat the test, choose another directory, such as `/work/engines-2`.
 
 ## Prepare input files
 
-Place the reference, truth calls, query calls, and confident regions in a local
-`data/` directory:
+Place the reference, truth calls, query calls, and confident regions in a local `data/` directory:
 
 ```text
 data/
@@ -112,18 +100,13 @@ data/
   confident.bed
 ```
 
-The VCFs must be sorted and BGZF-compressed, with TBI or CSI indexes. The
-reference FASTA must have an adjacent `.fai` index. Use the same reference
-assembly and matching sequence names for the FASTA, VCFs, and BED. BED coordinates
-are zero-based and half-open.
+The VCFs must be sorted and BGZF-compressed, with TBI or CSI indexes. The reference FASTA must have an adjacent `.fai` index. Use the same reference assembly and matching sequence names for the FASTA, VCFs, and BED. BED coordinates are zero-based and half-open.
 
-For multi-sample VCFs, select the samples to compare using the options described
-in [Hap.py usage](happy.md).
+For multi-sample VCFs, select the samples to compare using the options described in [Hap.py usage](happy.md).
 
 ## Run with Docker
 
-Mount the input directory read-only and use a separate writable directory for
-reports and temporary files:
+Mount the input directory read-only and use a separate writable directory for reports and temporary files:
 
 ```bash
 mkdir -p results/scratch
@@ -138,20 +121,11 @@ docker run --rm \
   --scratch-prefix /out/scratch -V
 ```
 
-The first VCF contains truth calls; the second contains query calls. The `-f`
-option supplies confident regions, and `-o` gives the output filename prefix.
-The `-V` option requests an annotated comparison VCF.
+The first VCF contains truth calls; the second contains query calls. The `-f` option supplies confident regions, and `-o` gives the output filename prefix. The `-V` option requests an annotated comparison VCF.
 
-This example uses RTG vcfeval. To use hap.py's default comparison engine, replace
-`--engine vcfeval` with `--engine xcmp`. The `scmp-somatic` engine compares allele
-presence without comparing haplotypes.
+This example uses RTG vcfeval. To use hap.py's default comparison engine, replace `--engine vcfeval` with `--engine xcmp`. The `scmp-somatic` engine compares allele presence without comparing haplotypes.
 
-The `--user` option writes files with the current user's UID and GID. The host
-output and scratch directories must be writable by that user. `TMPDIR` and
-`--scratch-prefix` place temporary files in the mounted scratch directory.
-`RTG_MEM=4G` sets the Java heap for RTG; allow additional memory for Python and
-native tools. Adjust memory and thread counts for the dataset and available
-resources.
+The `--user` option writes files with the current user's UID and GID. The host output and scratch directories must be writable by that user. `TMPDIR` and `--scratch-prefix` place temporary files in the mounted scratch directory. `RTG_MEM=4G` sets the Java heap for RTG; allow additional memory for Python and native tools. Adjust memory and thread counts for the dataset and available resources.
 
 ## Run with Singularity
 
@@ -164,9 +138,7 @@ sudo env SINGULARITY_TMPDIR="$PWD/.work/singularity/tmp" \
   singularity build hap.py-py3.sif Singularity.linux64.def
 ```
 
-The definition downloads build dependencies and compiles hap.py on Linux x86-64
-without Docker or a prebuilt hap.py image. You can also build from
-`Singularity.def`.
+The definition downloads build dependencies and compiles hap.py on Linux x86-64 without Docker or a prebuilt hap.py image. You can also build from `Singularity.def`.
 
 Run the comparison with the same input and output mounts:
 
@@ -182,8 +154,7 @@ singularity run --cleanenv \
   --scratch-prefix /out/scratch -V
 ```
 
-`singularity run` invokes hap.py. Use `singularity exec IMAGE.sif TOOL ...`
-to run another installed tool.
+`singularity run` invokes hap.py. Use `singularity exec IMAGE.sif TOOL ...` to run another installed tool.
 
 Run the SIF test, which generates its own input data:
 
@@ -196,8 +167,7 @@ singularity exec --cleanenv --env TMPDIR=/work/tmp \
   --work-dir /work/sif-engines
 ```
 
-A successful run prints the six `PASS` lines listed above. Use a new work directory
-when repeating the test.
+A successful run prints the six `PASS` lines listed above. Use a new work directory when repeating the test.
 
 ## Output files
 
@@ -211,6 +181,4 @@ The example above writes the following files to `results/`:
 | `benchmark.roc.all.csv.gz` | Metrics at different quality thresholds |
 | `benchmark.vcf.gz` | Annotated comparison VCF, requested with `-V` |
 
-Additional ROC tables are produced for individual variant types and subsets.
-See [Hap.py usage](happy.md) for report fields, stratification, and further
-command-line options.
+Additional ROC tables are produced for individual variant types and subsets. See [Hap.py usage](happy.md) for report fields, stratification, and further command-line options.

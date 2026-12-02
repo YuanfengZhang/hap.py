@@ -5,19 +5,17 @@ This document describes how we normalize and preprocess VCF variant records.
 
 ## Hap.py variant pre-processing
 
-The variant pre-processing step in hap.py can be run separately via the pre.py
-command line script, which wraps bcftools and hap.py's internal preprocess tool
-into a single step:
+The variant pre-processing step in hap.py can be run separately via the pre.py command line script, which wraps bcftools and hap.py's internal preprocess tool into a single step:
 
 ```bash
 ${HAPPY_BIN}/pre.py
 usage: VCF preprocessor [-h] [--location LOCATIONS] [--pass-only]
                         [--filters-only FILTERS_ONLY] [-R REGIONS_BEDFILE]
-                        [-T TARGETS_BEDFILE] [-L] [-D] [--bcftools-norm]
+                        [-T TARGETS_BEDFILE] [-L] [--decompose | -D] [--bcftools-norm]
                         [--fixchr] [--no-fixchr] [--bcf] [-v] [-r REF]
                         [-w WINDOW] [--threads THREADS] [--force-interactive]
                         [--logfile LOGFILE] [--verbose | --quiet] [--filter-nonref]
-                        [--convert-gvcf-to-vcf]
+                        [--convert-gvcf-to-vcf] [--keep-hom-ref]
                         input output
 ```
 
@@ -27,19 +25,16 @@ The main positional arguments give the names of the input and output files:
 ${HAPPY_BIN}/pre.py in.vcf out.vcf.gz
 ```
 
-This will create a VCF index and make sure there are no major problems with
-the input VCF.
+This will create a VCF index and make sure there are no major problems with the input VCF.
 
-We can specify a reference fasta file (the default is an auto-discovered version
-of hg19):
+We can specify a reference fasta file (the default is an auto-discovered version of hg19):
 
 ```
   -r REF, --reference REF
                         Specify a reference file.
 ```
 
-We can extract a subset of the VCF with the `-l`, `-R`, `-T` command line options 
-as follows:
+We can extract a subset of the VCF with the `-l`, `-R`, `-T` command line options as follows:
 
 ```
   --location LOCATIONS, -l LOCATIONS
@@ -62,41 +57,26 @@ We can also apply filters, or require all variants to pass:
                         default all filters are ignored / passed on.
 ```
 
-We can also attempt to canonicalize variant representations by means of left-shifting
-and decomposition. These operations are implemented in the preprocess tool which is
-part of hap.py. 
+We can also attempt to canonicalize variant representations by means of left-shifting and decomposition. These operations are implemented in the preprocess tool which is part of hap.py.
 
 ```
-  -L, --leftshift       Left-shift variants safely (off by default).
-  -D, --decompose       Decompose variants into primitives. This results in
-                        more granular counts (on by default).
+  -L, --leftshift       Left-shift variants (on by default).
+  --decompose           Decompose variants into primitives (on by default).
+  -D, --no-decompose    Do not decompose variants into primitives.
+  --keep-hom-ref        Keep explicit reference genotypes at concrete ALT alleles.
 ```
 
-BCFtools also implements a normalisation step,  which can be used as an alternative
-or together with the switches above. Bcftools will not split variants into primitives,
-and also does not attempt safe left-shifting (which means that this pre-processing step
-may break the original VCF haplotypes in some circumstances).
+BCFtools also implements a normalisation step,  which can be used as an alternative or together with the switches above. Bcftools will not split variants into primitives, and also does not attempt safe left-shifting (which means that this pre-processing step may break the original VCF haplotypes in some circumstances).
 
 ```
   --bcftools-norm       Enable preprocessing through bcftools norm -c x -D
 ```
 
-Normally, the reference fasta file, truth and query should have matching
-chromosome names. However, e.g. Platinum Genomes doesn't have a specific
-GRCH37 version with numeric chromosome names (names like `1` rather than
-`chr1`). This can be worked around in pre-processing (assuming the sequences
-are otherwise identical).
+Normally, the reference fasta file, truth and query should have matching chromosome names. However, e.g. Platinum Genomes doesn't have a specific GRCH37 version with numeric chromosome names (names like `1` rather than `chr1`). This can be worked around in pre-processing (assuming the sequences are otherwise identical).
 
-Normally this is detected automatically from the VCF headers / tabix indexes /
-the reference FASTA file. The reason for having this set of options is that
-Platinum Genomes truth VCFs for hg19 (which have chr1 ... chr22 chromosome names)
-can be used also on grc37 query VCFs(which have numeric chromosome names) because
-PG only provides truth calls on chr1-chr22, chrX (which have identical sequence
-in these two references, only chromosome names are different).
+Normally this is detected automatically from the VCF headers / tabix indexes / the reference FASTA file. The reason for having this set of options is that Platinum Genomes truth VCFs for hg19 (which have chr1 ... chr22 chromosome names) can be used also on grc37 query VCFs(which have numeric chromosome names) because PG only provides truth calls on chr1-chr22, chrX (which have identical sequence in these two references, only chromosome names are different).
 
-Generally, *the truth files (BED and VCF) should have consistent chromosome names
-with the reference that is used*, and hap.py can be used to add on a chr prefix
-to the query VCF if necessary.
+Generally, *the truth files (BED and VCF) should have consistent chromosome names with the reference that is used*, and hap.py can be used to add on a chr prefix to the query VCF if necessary.
 
 
 ```
@@ -106,11 +86,7 @@ to the query VCF if necessary.
                         to match reference).
 ```
 
-Using BCF rather than gzipped VCF speeds up file I/O. However, some VCF files
-do not translate into BCF easily since BCF needs complete headers that are 
-correct for every record in the file. Therefore, this is optional for the time
-being. See also the vcfcheck tool which is deployed with hap.py, this tool will
-test if a given VCF can be translated into BCF.
+Using BCF rather than gzipped VCF speeds up file I/O. However, some VCF files do not translate into BCF easily since BCF needs complete headers that are correct for every record in the file. Therefore, this is optional for the time being. See also the vcfcheck tool which is deployed with hap.py, this tool will test if a given VCF can be translated into BCF.
 
 ```
   --bcf                 Use BCF internally. This is the default when the input
@@ -120,9 +96,7 @@ test if a given VCF can be translated into BCF.
                         header.
 ```
 
-When left-shifting and pre-blocking, we will assume that variants that are further
-apart than the following window size will not interact w.r.t. haplotype representations.
-The default value is 10000, which should be sufficient for short reads.
+When left-shifting and pre-blocking, we will assume that variants that are further apart than the following window size will not interact w.r.t. haplotype representations. The default value is 10000, which should be sufficient for short reads.
 
 ```
   -w WINDOW, --window-size WINDOW
@@ -130,22 +104,13 @@ The default value is 10000, which should be sufficient for short reads.
                         that size are not expected to interfere).
 ```
 
-The presence of the <NON_REF> symbolic allele in genome VCFs can cause problems
-for hap.py, especially if it is part of a genotype. As a workaround, we 
-provide several options. Since variants genotyped as <NON_REF> cannot be
-sensibly scored, the we provide the following option, which is safe to use
-on both genome VCFs and standard VCFs:
+The presence of the <NON_REF> symbolic allele in genome VCFs can cause problems for hap.py, especially if it is part of a genotype. As a workaround, we provide several options. Since variants genotyped as <NON_REF> cannot be sensibly scored, the we provide the following option, which is safe to use on both genome VCFs and standard VCFs:
 
 ```
   --filter-nonref       Remove any variants genotyped as <NON_REF>.                 
 ```
 
-If hap.py still crashes when processing a genome VCF, we provide separate
-options to perform on-the-fly conversion of a genome VCF to a standard VCF
-by removing all <NON_REF> alleles and non-variant blocks. Note that this 
-also removes some fields from the INFO column. These options should only
-be used on genome VCFs since attempting to convert a standard VCF will 
-cause all biallelic variants to be filtered out (most of them).
+If hap.py still crashes when processing a genome VCF, we provide separate options to perform on-the-fly conversion of a genome VCF to a standard VCF by removing all <NON_REF> alleles and non-variant blocks. Note that this also removes some fields from the INFO column. These options should only be used on genome VCFs since attempting to convert a standard VCF will cause all biallelic variants to be filtered out (most of them).
 
 ```
   --convert-gvcf-to-vcf Convert the input genome VCF to a standard VCF.
@@ -163,30 +128,54 @@ Runtime behaviour can also be controlled as follows:
   --quiet               Set logging level to output errors only.
 ```
 
+## Explicit reference genotypes
+
+**1. Original records.** The mother and child each have one record in a separate VCF file. Both records list the same alternate sequence, but only the child carries it: `0` denotes REF and `1` denotes ALT in the genotype column.
+
+| File | CHROM | POS | REF | ALT | Genotype |
+| --- | --- | ---: | --- | --- | --- |
+| `mother.vcf.gz` | chr1 | 100 | AC | GT | `0/0` |
+| `child.vcf.gz` | chr1 | 100 | AC | GT | `0/1` |
+
+**2. Without `--keep-hom-ref`.** Run `pre.py` on each file separately, for example:
+
+```bash
+${HAPPY_BIN}/pre.py mother.vcf.gz mother.pre.vcf.gz -r reference.fa --decompose
+```
+
+The mother's output has no record at either position. Only the child's output contains the two substitutions:
+
+| File | CHROM | POS | REF | ALT | Genotype |
+| --- | --- | ---: | --- | --- | --- |
+| `child.pre.vcf.gz` | chr1 | 100 | A | G | `0/1` |
+| `child.pre.vcf.gz` | chr1 | 101 | C | T | `0/1` |
+
+**3. With `--keep-hom-ref`.** Run the same command on each original input with `--keep-hom-ref` added. The child's records are unchanged; the mother's output now retains the explicit reference genotype at both positions:
+
+| File | CHROM | POS | REF | ALT | Genotype |
+| --- | --- | ---: | --- | --- | --- |
+| `mother.pre.vcf.gz` | chr1 | 100 | A | G | `0/0` |
+| `mother.pre.vcf.gz` | chr1 | 101 | C | T | `0/0` |
+| `child.pre.vcf.gz` | chr1 | 100 | A | G | `0/1` |
+| `child.pre.vcf.gz` | chr1 | 101 | C | T | `0/1` |
+
+The flag preserves a reference call already present in the input. It does not fill missing alleles, infer a genotype at an absent site, or expand gVCF blocks.
+
 ## Normalisation details
 
-A simple way to debug normalisation is via the multimerge tool that is  compiled
-as part of hap.py. This is a customised variant of the bcftools merge command
-which includes a set of normalisation steps.
+A simple way to debug normalisation is via the multimerge tool that is  compiled as part of hap.py. This is a customised variant of the bcftools merge command which includes a set of normalisation steps.
 
-Here is how to run multimerge with the full set of operations that will also be
-performed by hap.py (assuming that the environment variable `HG` points to a
-reference sequence that matches the input VCFs).
+Here is how to run multimerge with the full set of operations that will also be performed by hap.py (assuming that the environment variable `HG` points to a reference sequence that matches the input VCFs).
 
 ```bash
 multimerge input.vcf.gz  -r $HG -o output.vcf.gz --process-full=1
 ```
 
-Multimerge also accepts multiple input VCF files (e.g. a truth and a query file)
-and the results might differ due to the nature of the normalisation process
-described below. It is possible to only use specific steps of this process, run
-`multimerge -h` for a list of command line switches.
+Multimerge also accepts multiple input VCF files (e.g. a truth and a query file) and the results might differ due to the nature of the normalisation process described below. It is possible to only use specific steps of this process, run `multimerge -h` for a list of command line switches.
 
 ## Step 0 (optional): Realign and split into allelic primitives
 
-This operation will realign complex alleles against the reference sequence and
-output primitive alleles. It is part of hap.py's "partial credit" mode, in which
-we are able to match complex alleles partially.
+This operation will realign complex alleles against the reference sequence and output primitive alleles. It is part of hap.py's "partial credit" mode, in which we are able to match complex alleles partially.
 
 ## Step 1: Remove unused alleles
 
@@ -223,8 +212,7 @@ We re-implemented the algorithm from here: [http://genome.sph.umich.edu/wiki/Var
 
 ## Step 4: Aggregate Calls at the same location
 
-There are multiple levels for doing this (`multimerge --merge-by-location X`
-where `X` is 0, 1, or 2). Level 2 is used inside hap.py.
+There are multiple levels for doing this (`multimerge --merge-by-location X` where `X` is 0, 1, or 2). Level 2 is used inside hap.py.
 
 Level 0 disables this step.
 
@@ -269,9 +257,4 @@ chr1    100000  .   A    C,T  ...   GT  1/2  1/2
 
 ## Complete-record deduplication
 
-After all normalization blocks have been concatenated, Python CLI preprocessing
-removes complete duplicate records by default (Issue #160). All columns and
-sample values participate in equality. Different genotypes, annotations or
-filters at the same allele are retained. `--keep-duplicates` skips this final
-step; it does not reverse any merging already performed by normalization.
-See [hap.py usage](happy.md#complete-duplicate-records-issue-160) for details.
+After all normalization blocks have been concatenated, Python CLI preprocessing removes complete duplicate records by default (Issue #160). All columns and sample values participate in equality. Different genotypes, annotations or filters at the same allele are retained. `--keep-duplicates` skips this final step; it does not reverse any merging already performed by normalization. See [hap.py usage](happy.md#complete-duplicate-records-issue-160) for details.

@@ -86,6 +86,10 @@ namespace bcfhelpers
                     {
                         const int32_t value = raw[isample * stride + i];
                         if (value == bcf_int32_vector_end) break;
+                        if (value == bcf_int32_missing && std::string(tag) == "PS")
+                        {
+                            break;
+                        }
                         dest.push_back(value == bcf_int32_missing ? target_type_t(0) : target_type_t(value));
                     }
                 }
@@ -357,12 +361,12 @@ namespace bcfhelpers
         }
         for (int i = 0; i < ngt; ++i)
         {
+            phased = phased || (i > 0 && bcf_gt_is_phased(sample[i]));
             if (bcf_gt_is_missing(sample[i])) continue;
             const int allele = bcf_gt_allele(sample[i]);
             if (allele < 0 || allele >= line->n_allele)
                 throw importexception("Invalid GT allele index " + std::to_string(allele) + " outside REF/ALT alleles at " + std::string(bcf_hdr_id2name(header, line->rid)) + ":" + std::to_string(line->pos + 1) + " sample " + std::to_string(isample));
             gt[i] = allele;
-            phased = phased || (i > 0 && bcf_gt_is_phased(sample[i]));
         }
     }
 

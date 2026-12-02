@@ -34,6 +34,7 @@
  */
 
 #include <boost/program_options.hpp>
+#include "VariantInput.hh"
 
 #include "Version.hh"
 #include "Variant.hh"
@@ -69,6 +70,7 @@ int main(int argc, char* argv[]) {
     int64_t message = -1;
     int64_t window = 30;
     bool apply_filters = false;
+    bool preprocess_blocks = false;
 
     int nblocks = 32;
     int nvars = 100;
@@ -90,6 +92,7 @@ int main(int argc, char* argv[]) {
             ("limit-records,L", po::value<int64_t>(), "Maximum number of records to process")
             ("message-every,m", po::value<int64_t>(), "Print a message every N records.")
             ("window,w", po::value<int64_t>(), "Overlap window length.")
+            ("preprocess-blocks", po::bool_switch(&preprocess_blocks), "Use all input spans and reserve the normalization shift distance.")
             ("nblocks,b", po::value<int>(), "Maximum number of blocks to break into (32).")
             ("nvars,v", po::value<int>(), "Minimum number of variants per block (100).")
             ("apply-filters,f", po::value<bool>(), "Apply filtering in VCF.")
@@ -199,6 +202,11 @@ int main(int argc, char* argv[]) {
         if (vm.count("window"))
         {
             window = vm["window"].as< int64_t >();
+        }
+
+        if (preprocess_blocks)
+        {
+            window = std::max(window, variant::preprocess_shift_limit + variant::preprocess_anchor_margin);
         }
 
         if (vm.count("nblocks"))
@@ -398,7 +406,7 @@ int main(int argc, char* argv[]) {
                     }
                 }
 
-                if(!call_this_pos)
+                if(!preprocess_blocks && !call_this_pos)
                 {
                     continue;
                 }

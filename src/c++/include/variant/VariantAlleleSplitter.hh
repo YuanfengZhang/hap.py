@@ -45,7 +45,7 @@ namespace variant {
     class VariantAlleleSplitter : public AbstractVariantProcessingStep
     {
     public:
-        VariantAlleleSplitter();
+        explicit VariantAlleleSplitter(bool project_genotypes = false, bool keep_hom_ref = false);
         VariantAlleleSplitter(VariantAlleleSplitter const & );
         ~VariantAlleleSplitter();
         VariantAlleleSplitter const & operator=(VariantAlleleSplitter const & );

@@ -25,35 +25,22 @@
 
 # Introduction
 
-Hap.py is a tool to compare diploid genotypes at haplotype level. Rather than
-comparing VCF records row by row, hap.py will generate and match alternate
-sequences in a _superlocus_. A _superlocus_ is a small region of the
-genome (sized between 1 and around 1000 bp) that contains one or more variants.
+Hap.py is a tool to compare diploid genotypes at haplotype level. Rather than comparing VCF records row by row, hap.py will generate and match alternate sequences in a _superlocus_. A _superlocus_ is a small region of the genome (sized between 1 and around 1000 bp) that contains one or more variants.
 
-Matching haplotype sequences rather than VCF records is more accurate. It allows
- us to do the following things:
+Matching haplotype sequences rather than VCF records is more accurate. It allows us to do the following things:
 
-*  We can match up variant records that represent the same alt sequences in a
-   different form (see [../example/GiaB](../example/GiaB)).
-*  We can also more accurately merge variant call sets
-   (see [ls_example.md](ls_example.md)).
+*  We can match up variant records that represent the same alt sequences in a different form (see [../example/GiaB](../example/GiaB)).
+*  We can also more accurately merge variant call sets (see [ls_example.md](ls_example.md)).
 
-The inputs to hap.py are two VCF files (a "truth" and a "query" file), and an
-optional "confident call region" bed file (NOTE: bed files with
-[track information](https://genome.ucsc.edu/goldenPath/help/customTrack.html)
-are not supported, all input bed or bed.gz files must only contain bed records).
+The inputs to hap.py are two VCF files (a "truth" and a "query" file), and an optional "confident call region" bed file (NOTE: bed files with [track information](https://genome.ucsc.edu/goldenPath/help/customTrack.html) are not supported, all input bed or bed.gz files must only contain bed records).
 
-> Note: If you are running hap.py with _genome_ VCFs that include symbolic alleles
-> please see the section [Working with genome VCFs](#working-with-genome-vcfs)
+> Note: If you are running hap.py with _genome_ VCFs that include symbolic alleles please see the section [Working with genome VCFs](#working-with-genome-vcfs)
 
 Hap.py will report counts of
 
 *   ***true-positives (TP)*** : variants/genotypes that match in truth and query.
-*   ***false-positives (FP)*** : variants that have mismatching genotypes or alt
-    alleles, as well as query variant calls in regions a truth set would call
-    confident hom-ref regions.
-*   ***false-negatives (FN)*** : variants present in the truth set, but missed
-    in the query.
+*   ***false-positives (FP)*** : variants that have mismatching genotypes or alt alleles, as well as query variant calls in regions a truth set would call confident hom-ref regions.
+*   ***false-negatives (FN)*** : variants present in the truth set, but missed in the query.
 *   ***non-assessed calls (UNK)*** : variants outside the truth set regions
 
 From these counts, we are able to calculate
@@ -65,36 +52,20 @@ Frac_NA = UNK/total(query)
 F1_Score = 2 * Precision * Recall / (Precision + Recall)
 ```
 
-When comparing two VCFs, genotype and allele mismatches are counted both as
-false-positives and as false-negatives. Truth sets like Platinum Genomes or
-NIST/Genome in a Bottle also include "confident call regions", which show places
-where the truth dataset does not expect variant calls, or selects a subset
-of truth variants that are high-confidence.
-Hap.py uses these regions to count truth or query variant calls outside these
-regions as unknown (UNK), query variant calls inside these regions either as
-TP or FP.
+When comparing two VCFs, genotype and allele mismatches are counted both as false-positives and as false-negatives. Truth sets like Platinum Genomes or NIST/Genome in a Bottle also include "confident call regions", which show places where the truth dataset does not expect variant calls, or selects a subset of truth variants that are high-confidence. Hap.py uses these regions to count truth or query variant calls outside these regions as unknown (UNK), query variant calls inside these regions either as TP or FP.
 
-Truthset confident regions are passed to hap.py using the `-f` command line
-option. Note that this is different from restricting comparison to a subset
-of the genome using `-T` or `-R`: variants outside the confident regions
-do not get removed from the input files, they will be used during comparison
-but then counted as UNK during quantification.
+Truthset confident regions are passed to hap.py using the `-f` command line option. Note that this is different from restricting comparison to a subset of the genome using `-T` or `-R`: variants outside the confident regions do not get removed from the input files, they will be used during comparison but then counted as UNK during quantification.
 
-Note that some special rules for variant capture by confident regions apply.
-In particular, we trim variant alleles to determine their exact reference locations,
-and we use these for computing confident region overlap. For more information,
-see [Stratification via Bed Regions](#stratification-via-bed-regions).
+Note that some special rules for variant capture by confident regions apply. In particular, we trim variant alleles to determine their exact reference locations, and we use these for computing confident region overlap. For more information, see [Stratification via Bed Regions](#stratification-via-bed-regions).
 
-Counts and statistics will be calculated for the following subsets of
-variants:
+Counts and statistics will be calculated for the following subsets of variants:
 
 | **Type** | **Description**                                                    |
 |:--------:|:-------------------------------------------------------------------|
 | `SNP`    | SNP or MNP variants. We count single nucleotides that have changed |
 | `INDEL`  | Indels and complex variants                                        |
 
-Hap.py (and qfy.py, which is the part of the hap.py that counts variants) also
-computes counts for subtypes and observed genotypes in the above two categories.
+Hap.py (and qfy.py, which is the part of the hap.py that counts variants) also computes counts for subtypes and observed genotypes in the above two categories.
 
 | **Subtype**  | **Description**                        |
 |:------------:|:---------------------------------------|
@@ -117,16 +88,9 @@ computes counts for subtypes and observed genotypes in the above two categories.
 | `homalt`     | only homozygous alternative variant calls (1/1 or similar genotypes)   |
 | `hetalt`     | only heterozygous alternative variant calls (1/2 or similar genotypes) |
 
-Note that currently the granularity of counting is on a per-VCF-record level. In
-complex/high-variability regions, the classifications above might become inaccurate
-due to nearby variants (e.g. an insertion with a close-by SNP would be more accurately
-classified as "complex" if the SNP and the insertion occur on the same haplotype).
-Future versions will address this by counting superloci rather than VCF records.
+Note that currently the granularity of counting is on a per-VCF-record level. In complex/high-variability regions, the classifications above might become inaccurate due to nearby variants (e.g. an insertion with a close-by SNP would be more accurately classified as "complex" if the SNP and the insertion occur on the same haplotype). Future versions will address this by counting superloci rather than VCF records.
 
-Hap.py also supports stratification regions for more detailed output stratification (one
-example use case is computing precision / recall on exoms as well as on the whole genome,
-or using the stratification regions from the GA4GH benchmarking repository at
-[https://github.com/ga4gh/benchmarking-tools](https://github.com/ga4gh/benchmarking-tools).
+Hap.py also supports stratification regions for more detailed output stratification (one example use case is computing precision / recall on exoms as well as on the whole genome, or using the stratification regions from the GA4GH benchmarking repository at [https://github.com/ga4gh/benchmarking-tools](https://github.com/ga4gh/benchmarking-tools).
 
 # Getting started
 
@@ -143,9 +107,7 @@ test.extended.csv  test.roc.all.csv              test.roc.Locations.INDEL.PASS.c
 test.metrics.json  test.roc.Locations.INDEL.csv  test.roc.Locations.SNP.csv         test.summary.csv                 test.vcf.gz.tbi
 ```
 
-This example compares an example run of GATK 1.6 on NA12878 against the Platinum
-Genomes reference dataset (***Note: this is a fairly old version of GATK, so
-don't rely on these particular numbers for competitive comparisons!***).
+This example compares an example run of GATK 1.6 on NA12878 against the Platinum Genomes reference dataset (***Note: this is a fairly old version of GATK, so don't rely on these particular numbers for competitive comparisons!***).
 
 The summary CSV file contains all computed metrics:
 
@@ -156,15 +118,13 @@ The summary CSV file contains all computed metrics:
 | SNP   | ALL    | 52520       | 52202    | 318      | 90092       | 476      | 37377     | 109   | 0.993945      | 0.990970         | 0.414876       | 2.081246               | 1.745874               | 1.595621                  | 3.132586                  |
 | SNP   | PASS   | 52520       | 46965    | 5555     | 48083       | 83       | 1013      | 8     | 0.894231      | 0.998237         | 0.021068       | 2.081246               | 2.089405               | 1.595621                  | 1.487858                  |
 
-Note that the e.g. Ti/Tv and het/hom ratios for different subsets of the genome
-can differ (e.g. the expected Ti/Tv ratio for WGS and exome is normally different).
+Note that the e.g. Ti/Tv and het/hom ratios for different subsets of the genome can differ (e.g. the expected Ti/Tv ratio for WGS and exome is normally different).
 
 The extended table gives metrics in a more stratified format:
 
 * it contains counts stratified over the different genotypes and variant subtypes
 * it also contains Ti/Tv and het/hom ratios for each variant classification (TP/FN/...)
-* if stratification regions were specified, it will contain a breakdown into
-  these regions.
+* if stratification regions were specified, it will contain a breakdown into these regions.
 
 ![](extended.table.png)
 
@@ -174,9 +134,7 @@ The extended table gives metrics in a more stratified format:
 
 You can run hap.py with the -h switch to get help.
 
-The first two positional arguments are used as the input VCF files. The output
-file prefix is specified using `-o` (this should be something in the form
-of directory/prefix):
+The first two positional arguments are used as the input VCF files. The output file prefix is specified using `-o` (this should be something in the form of directory/prefix):
 
 ```
 $ ${HAPPY}/bin/hap.py truth.vcf.gz query.vcf.gz \
@@ -189,24 +147,17 @@ $ ${HAPPY}/bin/hap.py truth.vcf.gz query.vcf.gz \
   --force-interactive
 ```
 
-Force running interactively (i.e. when JOB_ID is not in the environment)
-This is only available if Hap.py is set up to run inside SGE.
-Unless forced, it will not run interactively
-(it detects this by looking for the environment variable SGE_JOB_ID).
+Force running interactively (i.e. when JOB_ID is not in the environment) This is only available if Hap.py is set up to run inside SGE. Unless forced, it will not run interactively (it detects this by looking for the environment variable SGE_JOB_ID).
 
-The reason for this is that parallelism is implemented using the multiprocessing
-module in Python, which spawns processes that can take a lot of memory and also
-may be difficult to kill interactively.
+The reason for this is that parallelism is implemented using the multiprocessing module in Python, which spawns processes that can take a lot of memory and also may be difficult to kill interactively.
 
-*This feature must be enabled when installing / compiling hap.py.* See the
-installation instructions in [../README.md](../README.md).
+*This feature must be enabled when installing / compiling hap.py.* See the installation instructions in [../README.md](../README.md).
 
 ```
   --threads THREADS
 ```
 
-The number of threads to use. This is detected automatically by default using
-Python's multiprocessing module (we recommend around 1GB of RAM per thread).
+The number of threads to use. This is detected automatically by default using Python's multiprocessing module (we recommend around 1GB of RAM per thread).
 
 ```
   --logfile LOGFILE
@@ -219,9 +170,7 @@ Write logging information into file rather than to stderr.
   --keep-scratch
 ```
 
-All temporary files go into a scratch folder, which normally defaults to a
-subdirectory of `/tmp`. This can be customised (e.g. when fast local storage is
-available).
+All temporary files go into a scratch folder, which normally defaults to a subdirectory of `/tmp`. This can be customised (e.g. when fast local storage is available).
 
 ## Restricting to subsets of the genome
 
@@ -229,8 +178,7 @@ available).
   --location LOCATIONS, -l LOCATIONS
 ```
 
-Add a location to the compare list (when not given, hap.py will use chr1-22,
-chrX, chrY).
+Add a location to the compare list (when not given, hap.py will use chr1-22, chrX, chrY).
 
 ```
   --pass-only
@@ -242,18 +190,13 @@ Use to include only variants in the comparison that pass all filters.
   -R REGIONS_BEDFILE, --restrict-regions REGIONS_BEDFILE
 ```
 
-Restrict analysis to given (sparse) regions (similar to using -R in bcftools).
-Sparse regions should be used when there are not many regions to look at
-(the corresponding calls are retrieved via tabix lookup, so this will be
-slow for many regions). Also, the regions must not overlap (otherwise, hap.py
-will fail).
+Restrict analysis to given (sparse) regions (similar to using -R in bcftools). Sparse regions should be used when there are not many regions to look at (the corresponding calls are retrieved via tabix lookup, so this will be slow for many regions). Also, the regions must not overlap (otherwise, hap.py will fail).
 
 ```
   -T TARGETS_BEDFILE, --target-regions TARGETS_BEDFILE
 ```
 
-Restrict analysis to given (dense) regions (similar to using -T in bcftools).
-One example use for this is to restrict the analysis to exome-only data.
+Restrict analysis to given (dense) regions (similar to using -T in bcftools). One example use for this is to restrict the analysis to exome-only data.
 
 ## Additional input options
 
@@ -267,8 +210,7 @@ False positive / confident call regions (.bed or .bed.gz).
   -r REF, --reference REF
 ```
 
-Specify the reference FASTA file to use. Hap.py detects a default reference
-sequence file at the following locations:
+Specify the reference FASTA file to use. Hap.py detects a default reference sequence file at the following locations:
 
 *  at `/opt/hap.py-data/hg19.fa` (see the Dockerfile)
 *  at the location of the HGREF or the HG19 environment variable
@@ -283,23 +225,14 @@ before running hap.py.
 
 ## Working with genome VCFs
 
-The presence of the <NON_REF> symbolic allele in genome VCFs can cause problems
-for hap.py, especially if it is part of a genotype. As a workaround, we 
-provide several options. Since variants genotyped as <NON_REF> cannot be
-sensibly scored, the we provide the following option, which is safe to use
-on both genome VCFs and standard VCFs:
+The presence of the <NON_REF> symbolic allele in genome VCFs can cause problems for hap.py, especially if it is part of a genotype. As a workaround, we provide several options. Since variants genotyped as <NON_REF> cannot be sensibly scored, the we provide the following option, which is safe to use on both genome VCFs and standard VCFs:
 
 ```
   --filter-nonref       Remove any variants genotyped as <NON_REF>.
                         
 ```
 
-If hap.py still crashes when processing a genome VCF, we provide separate
-options to perform on-the-fly conversion of a genome VCF to a standard VCF
-by removing all <NON_REF> alleles and non-variant blocks. Note that this 
-also removes some fields from the INFO column. These options should only
-be used on genome VCFs since attempting to convert a standard VCF will 
-cause all biallelic variants to be filtered out (most of them).
+If hap.py still crashes when processing a genome VCF, we provide separate options to perform on-the-fly conversion of a genome VCF to a standard VCF by removing all <NON_REF> alleles and non-variant blocks. Note that this also removes some fields from the INFO column. These options should only be used on genome VCFs since attempting to convert a standard VCF will cause all biallelic variants to be filtered out (most of them).
 
 ```
   --convert-gvcf-truth Convert the truth genome VCF to a standard VCF.
@@ -313,56 +246,26 @@ cause all biallelic variants to be filtered out (most of them).
   -V, --write-vcf
 ```
 
-Write an annotated VCF. This file follows the GA4GH specifications at
-[https://github.com/ga4gh/benchmarking-tools/blob/master/doc/ref-impl/README.md](https://github.com/ga4gh/benchmarking-tools/blob/master/doc/ref-impl/README.md)
+Write an annotated VCF. This file follows the GA4GH specifications at [https://github.com/ga4gh/benchmarking-tools/blob/master/doc/ref-impl/README.md](https://github.com/ga4gh/benchmarking-tools/blob/master/doc/ref-impl/README.md)
 
-It shows the merged and normalised truth
-and query calls, together with annotation that shows how they were counted.
-There are two sample columns ("TRUTH" and "QUERY"), showing the genotypes
-for each variant in truth and query, along with information on the decision
-for truth and query calls (TP/FP/FN/N/UNK).
-See the [GA4GH page above](https://github.com/ga4gh/benchmarking-tools/blob/master/doc/ref-impl/README.md)
-for more details.
+It shows the merged and normalised truth and query calls, together with annotation that shows how they were counted. There are two sample columns ("TRUTH" and "QUERY"), showing the genotypes for each variant in truth and query, along with information on the decision for truth and query calls (TP/FP/FN/N/UNK). See the [GA4GH page above](https://github.com/ga4gh/benchmarking-tools/blob/master/doc/ref-impl/README.md) for more details.
 
 ## Comparison engines
 
-Hap.py can produce benchmarking results and ROCs using different comparison methods which implement the
-[GA4GH intermediate format](https://github.com/ga4gh/benchmarking-tools/blob/master/doc/ref-impl/README.md).
+Hap.py can produce benchmarking results and ROCs using different comparison methods which implement the [GA4GH intermediate format](https://github.com/ga4gh/benchmarking-tools/blob/master/doc/ref-impl/README.md).
 
 These methods are:
 
-* *xcmp* (hap.py's default comparison engine): this method will assume that both input
-  samples are diploid / human samples. Matching is performed on a haplotype level: xcmp
-  enumerates all possible haplotypes that may be described by truth and query within
-  a small superlocus. If matching pairs of haplotype sequences are found, xcmp will
-  convert all variants within the surrounding superlocus into TPs. Xcmp also recognizes
-  direct genotype or allele matches / mismatches (i.e. the resulting FP.GT and FP.AL
-  columns after running quantify will be meaningful). Global phasing information is used
-  to restrict haplotype enumeration, but PS phasing is not supported.
-* *Rtgtools vcfeval* (see below for more detailed instructions): this is a comparison
-  that is simular to xcmp, but which uses an optimization method to determine TP/FP
-  status on a per-variant level (rather than xcmp's per-superlocus level). This method
-  does not use phasing information when it is present in the input VCF file, and
-  input files must not contain symbolic records (hap.py's preprocess tool can mitigate
-  this when). Vcfeval will not report 'local matches', i.e. FP.AL will be zero when using
-  this method. Vcfeval support must be enabled at build/install time since it requires
-  Java to be available.
-* *scmp-distancebased*: this will match variants by location only. Any variant in the
-  query that has a truth variant nearby (the distance can be set using the `--scmp-distance`
-  parameter).
-* *scmp-somatic*: this mode is intended to be used with Tumor/Normal VCF files. Variants
-  in the query will be matched to truth variants if the same normalized alleles are found nearby.
-  Genotypes are ignored, and multi-sample VCF files will be collapsed into a single column
-  with a pre-specified genotype (this can be customized using the `--set-gt` command
-  line option, which also works with all the other comparison engines).
+* *xcmp* (hap.py's default comparison engine): this method will assume that both input samples are diploid / human samples. Matching is performed on a haplotype level: xcmp enumerates all possible haplotypes that may be described by truth and query within a small superlocus. If matching pairs of haplotype sequences are found, xcmp will convert all variants within the surrounding superlocus into TPs. Xcmp also recognizes direct genotype or allele matches / mismatches (i.e. the resulting FP.GT and FP.AL columns after running quantify will be meaningful). Global phasing information is used to restrict haplotype enumeration, but PS phasing is not supported.
+* *Rtgtools vcfeval* (see below for more detailed instructions): this is a comparison that is simular to xcmp, but which uses an optimization method to determine TP/FP status on a per-variant level (rather than xcmp's per-superlocus level). This method does not use phasing information when it is present in the input VCF file, and input files must not contain symbolic records (hap.py's preprocess tool can mitigate this when). Vcfeval will not report 'local matches', i.e. FP.AL will be zero when using this method. Vcfeval support must be enabled at build/install time since it requires Java to be available.
+* *scmp-distancebased*: this will match variants by location only. Any variant in the query that has a truth variant nearby (the distance can be set using the `--scmp-distance` parameter).
+* *scmp-somatic*: this mode is intended to be used with Tumor/Normal VCF files. Variants in the query will be matched to truth variants if the same normalized alleles are found nearby. Genotypes are ignored, and multi-sample VCF files will be collapsed into a single column with a pre-specified genotype (this can be customized using the `--set-gt` command line option, which also works with all the other comparison engines).
 
-There are a quite a few differences between these comparison modes which are reflected
-in the ROC outputs. Some examples for this are shown in [microbench.md](microbench.md).
+There are a quite a few differences between these comparison modes which are reflected in the ROC outputs. Some examples for this are shown in [microbench.md](microbench.md).
 
 ## Stratification via BED regions
 
-Hap.py can compute stratified counts using bed regions of interest. One set of such regions can
-be found here:
+Hap.py can compute stratified counts using bed regions of interest. One set of such regions can be found here:
 
 [https://github.com/ga4gh/benchmarking-tools/tree/master/resources/stratification-bed-files](https://github.com/ga4gh/benchmarking-tools/tree/master/resources/stratification-bed-files)
 
@@ -373,11 +276,9 @@ hap.py example/happy/PG_NA12878_hg38-chr21.vcf.gz example/happy/NA12878-GATK3-ch
     --stratification example/happy/stratification.tsv
 ```
 
-The file [stratification.tsv](../example/happy/stratification.tsv) contains a tab-separated list
-of region names and files (the paths can be relative to the location of the TSV file).
+The file [stratification.tsv](../example/happy/stratification.tsv) contains a tab-separated list of region names and files (the paths can be relative to the location of the TSV file).
 
-The extended csv file will then contain additional rows like this which give counts, precision and recall
-only for variants that match a particular region:
+The extended csv file will then contain additional rows like this which give counts, precision and recall only for variants that match a particular region:
 
 ```
 ...
@@ -385,9 +286,7 @@ INDEL,*,exons,ALL,*,QUAL,*,0.96729,0.962791,0.12601600000000002,0.48251700000000
 ...
 ```
 
-By default, only aggregate results will be returned for stratification regions.
-We can also obtain full ROC data for selected regions using the `--roc-regions`
-command line option.
+By default, only aggregate results will be returned for stratification regions. We can also obtain full ROC data for selected regions using the `--roc-regions` command line option.
 
 ```
  --roc-regions ROC_REGIONS
@@ -396,41 +295,29 @@ command line option.
                         (aggregate variant counts).
 ```
 
-Note that variant calls are captured by their effective reference position, which is
-determined by trimming all alleles to their shortest representation. When running
-hap.py with the `--preserve-info` command line option will add an INFO field to each
-record detailing these locations. The insertion below is captured by its
-padding base, as indicated by the `RegionsExtent=110-110` INFO field.
+Note that variant calls are captured by their effective reference position, which is determined by trimming all alleles to their shortest representation. When running hap.py with the `--preserve-info` command line option will add an INFO field to each record detailing these locations. The insertion below is captured by its padding base, as indicated by the `RegionsExtent=110-110` INFO field.
 
 ```
 chrQ    110     .       A       ATT     0       .       BS=100;HapMatch;IQQ=0;ctype=hap:match;gtt1=gt_het;kind=missing;type=FN;RegionsExtent=110-110    GT:BD:BK:BI:BVT:BLT:QQ  0/1:TP:gm:i1_5:INDEL:het:0      ./.:.:.:.:NOCALL:nocall:0
 ```
 
-Note that matching insertions to confident or other regions requires special treatment.
-Insertions normally include a reference padding base.
+Note that matching insertions to confident or other regions requires special treatment. Insertions normally include a reference padding base.
 
 ```
 chrQ	110	tp	A	ATT	.	PASS	.	GT	0/1
 ```
 
-In order to fully capture the insertion, both surrounding bases should be included in
-the bed file (i.e. capture insertions only if the two
+In order to fully capture the insertion, both surrounding bases should be included in the bed file (i.e. capture insertions only if the two
 
-Hap.py will capture the insertion above in a region if the region contains both
-of the two following positions:
+Hap.py will capture the insertion above in a region if the region contains both of the two following positions:
 
 ```
 chrQ	109	111	ins-ref-base-and-following-base
 ```
 
-This behavior will apply to all stratification regions, and to confident regions (supplied by the
-`-f` command line option). Note that it will not apply to region the subsetting operations
-implemented in `-T` and `-R`, which use the default behavior of bcftools (REF position
-match).
+This behavior will apply to all stratification regions, and to confident regions (supplied by the `-f` command line option). Note that it will not apply to region the subsetting operations implemented in `-T` and `-R`, which use the default behavior of bcftools (REF position match).
 
-If the confident regions only contain the padding base, we can fix them using the
-`--adjust-conf-regions` command line option. This option will correctly pad all confident
-insertions.
+If the confident regions only contain the padding base, we can fix them using the `--adjust-conf-regions` command line option. This option will correctly pad all confident insertions.
 
 ## Internal variant normalisation and haplotype comparison
 
@@ -458,26 +345,15 @@ insertions.
 
 These switches control VCF [preprocessing](normalisation.md).
 
-Left-shifting attempts to safely left-align indel and complex variant calls
-without shifting variant records past each other.
+Left-shifting attempts to safely left-align indel and complex variant calls without shifting variant records past each other.
 
-Variant decompositions splits complex variants into its primitive variants,
-leaving only SNPs, insertions and deletions. This type of preprocessing is useful
-when comparing different variant calling methods, for example where one method
-might output an MNP block, and another method multiple SNPs. If these calls are
-FPs, we should count the same number for each method, and this can be achieved in
-many cases by this type of decomposition. The micro-benchmark example in
-[microbench.md](microbench.md) shows the effect of different pre-processing
-switches.
+Variant decompositions splits complex variants into its primitive variants, leaving only SNPs, insertions and deletions. This type of preprocessing is useful when comparing different variant calling methods, for example where one method might output an MNP block, and another method multiple SNPs. If these calls are FPs, we should count the same number for each method, and this can be achieved in many cases by this type of decomposition. The micro-benchmark example in [microbench.md](microbench.md) shows the effect of different pre-processing switches.
 
 ## ROC curves
 
-Hap.py can create data for ROC-style curves. Normally, it is preferable to calculate
-such curves based on the input variant representations, and not to perform any
-variant splitting or preprocessing.
+Hap.py can create data for ROC-style curves. Normally, it is preferable to calculate such curves based on the input variant representations, and not to perform any variant splitting or preprocessing.
 
-Here are the options which need to be added to a hap.py command line to create
-a ROC curve based on the query GQX field:
+Here are the options which need to be added to a hap.py command line to create a ROC curve based on the query GQX field:
 
 ```
   ...
@@ -485,29 +361,13 @@ a ROC curve based on the query GQX field:
   ...
 ```
 
-The `--roc` switch specifies the feature to filter on. Hap.py translates the
-truth and query GQ(X) fields into the INFO fields T_GQ and Q_GQ, it tries to
-use GQX first, if this is not present, it will use GQ. When run without
-internal preprocessing any other input INFO field can be used (e.g. 
---roc INFO.VQSLOD for GATK).
+The `--roc` switch specifies the feature to filter on. Hap.py translates the truth and query GQ(X) fields into the INFO fields T_GQ and Q_GQ, it tries to use GQX first, if this is not present, it will use GQ. When run without internal preprocessing any other input INFO field can be used (e.g. --roc INFO.VQSLOD for GATK).
 
-The `--roc-filter` switch may be used to specify the particular VCF filter
-which implements a threshold on the quality score. When calculating filtered
-TP/FP counts, this filter will be removed, and replaced with a threshold filter
-on the feature specified by `--roc`. By default, a PASS and an ALL ROC will
-be computed corresponding to the variant counts with all filters enabled (PASS)
-and no filters (ALL). When `--roc-filter` is specified, a third ROC curve
-is computed named "SEL", which shows the performance for selectively-filtered
-variants.
+The `--roc-filter` switch may be used to specify the particular VCF filter which implements a threshold on the quality score. When calculating filtered TP/FP counts, this filter will be removed, and replaced with a threshold filter on the feature specified by `--roc`. By default, a PASS and an ALL ROC will be computed corresponding to the variant counts with all filters enabled (PASS) and no filters (ALL). When `--roc-filter` is specified, a third ROC curve is computed named "SEL", which shows the performance for selectively-filtered variants.
 
-When computing precision/recall curves, we assume that higher quality scores
-are better, variants with scores higher than the variable threshold will
-"pass", all others will "fail".
+When computing precision/recall curves, we assume that higher quality scores are better, variants with scores higher than the variable threshold will "pass", all others will "fail".
 
-The output file will be comma-separated value files giving tp / fp / fn counts,
-as well as precision and recall for different thresholds of the ROC feature.
-Here is a full example (assuming the folder hap.py contains a clone of the
-hap.py repository, and that hap.py can be run through PATH):
+The output file will be comma-separated value files giving tp / fp / fn counts, as well as precision and recall for different thresholds of the ROC feature. Here is a full example (assuming the folder hap.py contains a clone of the hap.py repository, and that hap.py can be run through PATH):
 
 ```
 hap.py hap.py/example/happy/PG_NA12878_hg38-chr21.vcf.gz \
@@ -535,16 +395,13 @@ After running, this will produce a set of outputs as follows.
 | gatk-all.roc.Locations.INDEL.SEL.csv   | ROC for selectively-filtered indels only.                                                                                                                                 |
 | gatk-all.roc.Locations.SNP.SEL.csv     | ROC for selectively-filtered SNPs only.                                                                                                                                   |
 
-The ROC files give the same columns as the summary and extended statistics output files
-for a range of thresholds on QUAL (or the feature that was passed to --roc).
+The ROC files give the same columns as the summary and extended statistics output files for a range of thresholds on QUAL (or the feature that was passed to --roc).
 
 ![](roc_table.png)
 
 ## Input preprocessing using bcftools
 
-Hap.py has a range of options to control pre-processing separately for truth
-and query. Hap.py supports the same options as pre.py, which is described in
-[normalisation.md](normalisation.md).
+Hap.py has a range of options to control pre-processing separately for truth and query. Hap.py supports the same options as pre.py, which is described in [normalisation.md](normalisation.md).
 
 ## Haplotype comparison parameters
 
@@ -552,64 +409,37 @@ and query. Hap.py supports the same options as pre.py, which is described in
   -w WINDOW, --window-size WINDOW
 ```
 
-Window size for haplotype block finder. We use a sliding window, this parameter
-determines the maximum distance between two variants that ensures that they
-end up in the same haplotype block. For larger values, the haplotype blocks
-get larger and might capture more het variants that will cause the enumeration
-threshold (below) to be reached. Also, longer haplotype blocks take more time
-to compare. The default value here is 30.
+Window size for haplotype block finder. We use a sliding window, this parameter determines the maximum distance between two variants that ensures that they end up in the same haplotype block. For larger values, the haplotype blocks get larger and might capture more het variants that will cause the enumeration threshold (below) to be reached. Also, longer haplotype blocks take more time to compare. The default value here is 30.
 
 ```
   --enumeration-threshold MAX_ENUM
 ```
 
-Enumeration threshold / maximum number of sequences to enumerate per block.
-Basically, each unphased heterozygous variant in a block doubles the number
-of possible alternate sequences that could be created from the set of variants
-within a haplotype block (10 hets in a row would result in 1024 different
-alternate sequences). The default setting emphasizes accuracy over compute
-time. In some cases, it might be beneficial to reduce this value to 256 (which
-reduces the number of het calls that can be matched in one superlocus to 8
-in truth and query) to get an approximate result more quickly. Another solution
-is to use vcfeval as a comparison engine instead.
+Enumeration threshold / maximum number of sequences to enumerate per block. Basically, each unphased heterozygous variant in a block doubles the number of possible alternate sequences that could be created from the set of variants within a haplotype block (10 hets in a row would result in 1024 different alternate sequences). The default setting emphasizes accuracy over compute time. In some cases, it might be beneficial to reduce this value to 256 (which reduces the number of het calls that can be matched in one superlocus to 8 in truth and query) to get an approximate result more quickly. Another solution is to use vcfeval as a comparison engine instead.
 
 ```
   -e HB_EXPAND, --expand-hapblocks HB_EXPAND
 ```
 
-Reference-pad and expand the sequences generate haplotype blocks by this many
-basepairs left and right.  This is useful for approximate block matching.
+Reference-pad and expand the sequences generate haplotype blocks by this many basepairs left and right.  This is useful for approximate block matching.
 
 ## Using RTG-Tools, VCFEval as the comparison engine
 
-RTG-Tools (see [https://github.com/RealTimeGenomics/rtg-tools](https://github.com/RealTimeGenomics/rtg-tools)
-provides a feature called "vcfeval" which performs complex variant comparisons. Hap.py
-can use this tool as a comparison engine instead of its built-in `xcmp` tool.
+RTG-Tools (see [https://github.com/RealTimeGenomics/rtg-tools](https://github.com/RealTimeGenomics/rtg-tools) provides a feature called "vcfeval" which performs complex variant comparisons. Hap.py can use this tool as a comparison engine instead of its built-in `xcmp` tool.
 
-This feature requires a version of rtg-tools which supports the GA4GH benchmarking intermediate
-file formats (see [https://github.com/ga4gh/benchmarking-tools](https://github.com/ga4gh/benchmarking-tools)).
-Currently, such a version is available in this branch:
-[https://github.com/realtimegenomics/rtg-tools/tree/ga4gh-test](https://github.com/realtimegenomics/rtg-tools/tree/ga4gh-test)
+This feature requires a version of rtg-tools which supports the GA4GH benchmarking intermediate file formats (see [https://github.com/ga4gh/benchmarking-tools](https://github.com/ga4gh/benchmarking-tools)). Currently, such a version is available in this branch: [https://github.com/realtimegenomics/rtg-tools/tree/ga4gh-test](https://github.com/realtimegenomics/rtg-tools/tree/ga4gh-test)
 
-When installing hap.py, we can attempt to build a compatible version of VCFeval.
-The installer has the  `--with-rtgtools` and `--rtgtools-wrapper RTGTOOLS_WRAPPER`
-command line options to do this.
+When installing hap.py, we can attempt to build a compatible version of VCFeval. The installer has the  `--with-rtgtools` and `--rtgtools-wrapper RTGTOOLS_WRAPPER` command line options to do this.
 
-Before using RTG tools, it is necessary to translate the reference Fasta file into
-the SDF format (this only needs to be done once for each reference sequence). Hap.py can do this
-on the fly, but when using a single reference with multiple VCFs, it is better to do this
-beforehand.
+Before using RTG tools, it is necessary to translate the reference Fasta file into the SDF format (this only needs to be done once for each reference sequence). Hap.py can do this on the fly, but when using a single reference with multiple VCFs, it is better to do this beforehand.
 
 ```
 rtg format -o hg19.sdf hg19.fa
 ```
 
-This creates a folder `hg19.sdf`, which must be passed to hap.py using the `--engine-vcfeval-template hg19.sdf`
-arguments.
+This creates a folder `hg19.sdf`, which must be passed to hap.py using the `--engine-vcfeval-template hg19.sdf` arguments.
 
-The hap.py command line arguments for using vcfeval are as follows (assuming that RTG tools is installed
-in `~/rtg-install`, and that the folder `hg19.sdf` created by the previous command line is in the current
-directory):
+The hap.py command line arguments for using vcfeval are as follows (assuming that RTG tools is installed in `~/rtg-install`, and that the folder `hg19.sdf` created by the previous command line is in the current directory):
 
 ```
 hap.py truth.vcf.gz query.vcf.gz -f conf.bed.gz -o ./test -V --engine=vcfeval --engine-vcfeval-template hg19
@@ -619,12 +449,7 @@ Most other command line arguments and outputs will work as before.
 
 # Full list of output columns
 
-Happy outputs a set of stratification columns, followed by metrics columns.
-Stratification columns may contain the placeholder "*" value, which indicates
-that counts in this row are aggregated over all possible values of the column.
-In case of a subtype, this means that the counts have been summed across all
-subtypes. In case of QQ, it means that the counts correspond to all variants
-rather than only ones below a QQ threshold.
+Happy outputs a set of stratification columns, followed by metrics columns. Stratification columns may contain the placeholder "*" value, which indicates that counts in this row are aggregated over all possible values of the column. In case of a subtype, this means that the counts have been summed across all subtypes. In case of QQ, it means that the counts correspond to all variants rather than only ones below a QQ threshold.
 
 | Stratification Column | Description                                                                        |
 |:----------------------|------------------------------------------------------------------------------------|
@@ -678,18 +503,9 @@ hap.py truth.vcf.gz query.vcf.gz -r reference.fa -o results --output-invalid
 pre.py input.vcf.gz normalized.vcf.gz -r reference.fa --output-invalid
 ```
 
-Before validation, normalization, sample conversion or region/FILTER selection,
-this scans the entire input and separates records with nonexistent GT allele
-indexes, GT ploidy above the native capacity of two, or more AD values than
-original REF+ALT alleles. Missing GT/AD, haploid calls and valid duplicate ALT
-alleles are not excluded. AD is checked against original alleles, not against
-the smaller allele set that may result from normalization. Historical AD header
-conventions are retained; this is not a general VCF specification validator.
+Before validation, normalization, sample conversion or region/FILTER selection, this scans the entire input and separates records with nonexistent GT allele indexes, GT ploidy above the native capacity of two, or more AD values than original REF+ALT alleles. Missing GT/AD, haploid calls and valid duplicate ALT alleles are not excluded. AD is checked against original alleles, not against the smaller allele set that may result from normalization. Historical AD header conventions are retained; this is not a general VCF specification validator.
 
-If any sample has one of these errors, the entire record is excluded. GT, AD,
-FILTER and other fields are not repaired. Normal records continue through the
-existing preprocessing and comparison pipeline. Without this switch, validation
-remains strict and such inputs still fail.
+If any sample has one of these errors, the entire record is excluded. GT, AD, FILTER and other fields are not repaired. Normal records continue through the existing preprocessing and comparison pipeline. Without this switch, validation remains strict and such inputs still fail.
 
 For `hap.py -o PREFIX`, durable outputs are:
 
@@ -697,45 +513,16 @@ For `hap.py -o PREFIX`, durable outputs are:
 - `PREFIX.query.invalid.vcf.gz`
 - each quarantine file's `.reasons.tsv` companion
 
-For `pre.py INPUT OUTPUT`, they are `OUTPUT.invalid.vcf.gz` and
-`OUTPUT.invalid.vcf.gz.reasons.tsv` (`OUTPUT` includes an automatically appended
-`.bcf` suffix when applicable). Reasons include the 1-based input record ordinal,
-CHROM, POS, sample, reason code (`GT_ALLELE`, `GT_PLOIDY`, `AD_CAPACITY`) and details.
-One record may have several reason rows. VCF text is preserved; BCF input is
-serialized to VCF through HTSlib. Quarantine files are BGZF-compressed but not
-indexed, since they deliberately contain invalid records.
+For `pre.py INPUT OUTPUT`, they are `OUTPUT.invalid.vcf.gz` and `OUTPUT.invalid.vcf.gz.reasons.tsv` (`OUTPUT` includes an automatically appended `.bcf` suffix when applicable). Reasons include the 1-based input record ordinal, CHROM, POS, sample, reason code (`GT_ALLELE`, `GT_PLOIDY`, `AD_CAPACITY`) and details. One record may have several reason rows. VCF text is preserved; BCF input is serialized to VCF through HTSlib. Quarantine files are BGZF-compressed but not indexed, since they deliberately contain invalid records.
 
-Even a clean input produces a header-only quarantine file. Existing quarantine
-outputs are never silently replaced. Successfully completed quarantine outputs
-remain if a subsequent preprocessing/comparison step fails; incomplete scans do
-not publish final quarantine files. If no valid records remain, the scan retains
-the quarantine but stops with a clear error. Damaged streams, malformed syntax,
-undeclared header fields and I/O errors remain fatal rather than being skipped.
+Even a clean input produces a header-only quarantine file. Existing quarantine outputs are never silently replaced. Successfully completed quarantine outputs remain if a subsequent preprocessing/comparison step fails; incomplete scans do not publish final quarantine files. If no valid records remain, the scan retains the quarantine but stops with a clear error. Damaged streams, malformed syntax, undeclared header fields and I/O errors remain fatal rather than being skipped.
 
-Logs report input/valid/excluded record counts and reason counts. **Benchmark
-results describe only the retained records.** Excluding a truth record does not
-mask its locus in query (or vice versa); existing FP/FN rules still apply. Review
-the quarantine report when interpreting precision and recall. Errors newly
-introduced by later transformations are not automatically suppressed.
+Logs report input/valid/excluded record counts and reason counts. **Benchmark results describe only the retained records.** Excluding a truth record does not mask its locus in query (or vice versa); existing FP/FN rules still apply. Review the quarantine report when interpreting precision and recall. Errors newly introduced by later transformations are not automatically suppressed.
 
 ### Complete duplicate records (Issue #160)
 
-Both `pre.py` and `hap.py` remove completely identical records at the end of
-preprocessing, after normalization and parallel block concatenation. Equality
-includes all VCF columns and all samples, not just CHROM/POS/REF/ALT. The first
-record is retained; distinct GT, depth, FILTER, ID, QUAL or INFO values remain.
-Same-position duplicates need not be adjacent. Input must remain coordinate
-sorted; this step does not silently reorder records. Memory is bounded by the
-unique records at one coordinate, plus chromosome names.
+Both `pre.py` and `hap.py` remove completely identical records at the end of preprocessing, after normalization and parallel block concatenation. Equality includes all VCF columns and all samples, not just CHROM/POS/REF/ALT. The first record is retained; distinct GT, depth, FILTER, ID, QUAL or INFO values remain. Same-position duplicates need not be adjacent. Input must remain coordinate sorted; this step does not silently reorder records. Memory is bounded by the unique records at one coordinate, plus chromosome names.
 
-`--keep-duplicates` disables this final step. With `--bcftools-norm`, this switch
-also retains the historical `norm -d exact` behavior, which can discard records
-sharing alleles but differing in other fields. The default avoids that early
-allele-only deduplication and instead uses the full-record rule. Neither mode
-undoes transformations or merging performed by the native normalization engine.
+`--keep-duplicates` disables this final step. With `--bcftools-norm`, this switch also retains the historical `norm -d exact` behavior, which can discard records sharing alleles but differing in other fields. The default avoids that early allele-only deduplication and instead uses the full-record rule. Neither mode undoes transformations or merging performed by the native normalization engine.
 
-`--output-invalid` runs first and quarantines invalid input records. Complete
-valid duplicates are not invalid records and are not written to quarantine.
-Deduplication counts are available with `--verbose`. VCF text is compared as
-written (ignoring line endings); BCF records use HTSlib VCF serialization. This
-is not a general equivalence test for differently represented variants.
+`--output-invalid` runs first and quarantines invalid input records. Complete valid duplicates are not invalid records and are not written to quarantine. Deduplication counts are available with `--verbose`. VCF text is compared as written (ignoring line endings); BCF records use HTSlib VCF serialization. This is not a general equivalence test for differently represented variants.

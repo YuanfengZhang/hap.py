@@ -23,36 +23,23 @@ tabix -f -p vcf ${DIR}/../../example/integration/integrationtest_rhs.vcf.gz
 
 TMP_OUT=`mktemp -t happy.XXXXXXXXXX`
 
-# fallback HG19 locations
-if [[ ! -f "$HG19" ]]; then
-	HG19=/illumina/development/iSAAC/iGenomes/Homo_sapiens/UCSC/hg19/Sequence/WholeGenomeFasta/genome.fa
-fi
+reference="${HG19:-${DIR}/../../example/chr21.fa}"
+TMP_OUT0=`mktemp -t multimerge.XXXXXXXXXX`
+# multimerge and compare
+${HCDIR}/multimerge ${DIR}/../../example/integration/integrationtest_lhs.vcf.gz  ${DIR}/../../example/integration/integrationtest_rhs.vcf.gz \
+	-o $TMP_OUT0.vcf -r "$reference" --process-full 1
 
-if [[ ! -f "$HG19" ]]; then
-	HG19=~/workspace/human_genome/hg19.fa
-fi
-
-if [[ -f "$HG19" ]]; then
-	TMP_OUT0=`mktemp -t multimerge.XXXXXXXXXX`
-	# multimerge and compare
-	${HCDIR}/multimerge ${DIR}/../../example/integration/integrationtest_lhs.vcf.gz  ${DIR}/../../example/integration/integrationtest_rhs.vcf.gz \
-		-o $TMP_OUT0.vcf -r $HG19 --process-full 1
-
-	diff -I '^#' ${TMP_OUT0}.vcf ${DIR}/../../example/integration/integrationtest_merged.vcf
-	if [[ $? != 0 ]]; then
-		echo "Merged integration VCF doesn't match -- inspect ${TMP_OUT0}.vcf vs ${DIR}/../../example/integration/integrationtest_merged.vcf."
-		exit 1
-	else
-		rm -f ${TMP_OUT0}.vcf
-	fi
-else
-	echo "Multimerge integration test SKIPPED (set up the HG19 environment variable to point to the reference fasta file)"
+diff -I '^#' ${TMP_OUT0}.vcf ${DIR}/../../example/integration/integrationtest_merged.vcf
+if [[ $? != 0 ]]; then
+	echo "Merged integration VCF doesn't match -- inspect ${TMP_OUT0}.vcf vs ${DIR}/../../example/integration/integrationtest_merged.vcf."
 	exit 1
+else
+	rm -f ${TMP_OUT0}.vcf
 fi
 
 # HAP-143 run hap.py with one empty input
 ${PYTHON} ${HCDIR}/hap.py \
-			 	-l chr21 \
+                -l chr21 -r "$reference" \
 			 	${DIR}/../../example/integration/integrationtest_empty.vcf \
 			 	${DIR}/../../example/integration/integrationtest_rhs.vcf.gz \
 			 	-o ${TMP_OUT}.e0 \
@@ -65,7 +52,7 @@ if [[ $? != 0 ]]; then
 fi
 
 ${PYTHON} ${HCDIR}/hap.py \
-			 	-l chr21 \
+                -l chr21 -r "$reference" \
 			 	${DIR}/../../example/integration/integrationtest_lhs.vcf.gz \
 			 	${DIR}/../../example/integration/integrationtest_empty.vcf \
 			 	-o ${TMP_OUT}.e1 \
@@ -79,7 +66,7 @@ fi
 
 # run hap.py
 ${PYTHON} ${HCDIR}/hap.py \
-			 	-l chr21 \
+                -l chr21 -r "$reference" \
 			 	${DIR}/../../example/integration/integrationtest_lhs.vcf.gz \
 			 	${DIR}/../../example/integration/integrationtest_rhs.vcf.gz \
 			 	-o ${TMP_OUT} \
@@ -95,7 +82,7 @@ cat ${TMP_OUT}.vcf.gz | gunzip | grep -v ^# > ${TMP_OUT}.vcf
 
 # run hap.py, without any clever comparison
 ${PYTHON} ${HCDIR}/hap.py \
-			 	-l chr21 \
+                -l chr21 -r "$reference" \
 			 	${DIR}/../../example/integration/integrationtest_lhs.vcf.gz \
 			 	${DIR}/../../example/integration/integrationtest_rhs.vcf.gz \
 			 	-o ${TMP_OUT}.unhappy \
@@ -111,7 +98,7 @@ cat ${TMP_OUT}.unhappy.vcf.gz | gunzip | grep -v ^# > ${TMP_OUT}.unhappy.vcf
 
 # run hap.py for PASS only, without VTC
 ${PYTHON} ${HCDIR}/hap.py \
-			 	-l chr21 \
+                -l chr21 -r "$reference" \
 			 	${DIR}/../../example/integration/integrationtest_lhs.vcf.gz \
 			 	${DIR}/../../example/integration/integrationtest_rhs.vcf.gz \
 			 	-o ${TMP_OUT}.pass \

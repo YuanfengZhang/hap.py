@@ -48,10 +48,14 @@ namespace variant {
 
 struct VariantAlleleSplitter::VariantAlleleSplitterImpl
 {
+    bool project_genotypes = false;
+    bool keep_hom_ref = false;
     VariantAlleleSplitterImpl() {}
 
     VariantAlleleSplitterImpl(VariantAlleleSplitter::VariantAlleleSplitterImpl const & rhs)
     {
+        project_genotypes = rhs.project_genotypes;
+        keep_hom_ref = rhs.keep_hom_ref;
         buffered_variants = rhs.buffered_variants;
         output_variants = rhs.output_variants;
         vs = rhs.vs;
@@ -61,9 +65,11 @@ struct VariantAlleleSplitter::VariantAlleleSplitterImpl
     Variants vs;
 };
 
-VariantAlleleSplitter::VariantAlleleSplitter()
+VariantAlleleSplitter::VariantAlleleSplitter(bool project_genotypes, bool keep_hom_ref)
 {
     _impl = new VariantAlleleSplitterImpl();
+    _impl->project_genotypes = project_genotypes;
+    _impl->keep_hom_ref = keep_hom_ref;
 }
 
 VariantAlleleSplitter::VariantAlleleSplitter(VariantAlleleSplitter const & rhs)
@@ -86,6 +92,53 @@ VariantAlleleSplitter const & VariantAlleleSplitter::operator=(VariantAlleleSpli
     delete _impl;
     _impl = new VariantAlleleSplitterImpl(*rhs._impl);
     return *this;
+}
+
+static bool projectGenotypes(const Variants &vs, bool keep_hom_ref, std::list<Variants> &output)
+{
+    const bool needs_slots = keep_hom_ref || std::any_of(vs.calls.begin(), vs.calls.end(),
+        [](const Call &c) { return c.phased || c.isHalfcall() || c.ngt == 1; });
+    if (needs_slots && !vs.anyAmbiguous() && !vs.getInfoFlag("IMPORT_FAIL"))
+    {
+        for (size_t a = 0; a < vs.variation.size(); ++a)
+        {
+            const auto &rv = vs.variation[a];
+            if (rv.alt == "." || rv.alt == "*" || rv.alt.find_first_of("<>[]") != std::string::npos)
+            {
+                continue;
+            }
+            Variants row = vs;
+            row.variation.assign(1, rv);
+            bool emit = false;
+            for (auto &call : row.calls)
+            {
+                for (size_t j = 0; j < call.ngt; ++j)
+                {
+                    int &gt = call.gt[j];
+                    if (gt == int(a + 1))
+                    {
+                        gt = 1;
+                        emit = true;
+                    }
+                    else if (gt > 0)
+                    {
+                        gt = 0;
+                        call.ad[j] = call.ad_ref;
+                    }
+                    else if (gt == 0 && keep_hom_ref)
+                    {
+                        emit = true;
+                    }
+                }
+            }
+            if (emit)
+            {
+                output.push_back(std::move(row));
+            }
+        }
+        return true;
+    }
+    return false;
 }
 
 /** enqueue a set of variants */
@@ -123,14 +176,15 @@ Variants & VariantAlleleSplitter::current()
 bool VariantAlleleSplitter::advance()
 {
     // refill output buffer?
-    if (_impl->output_variants.empty()) {
+    while (_impl->output_variants.empty()) {
         if (_impl->buffered_variants.empty())
         {
             return false;
         }
         size_t pos = 0;
         size_t n_samples = 0;
-        std::string chr = "";
+        const auto chr = _impl->buffered_variants.front().chr;
+        std::list<Variants> projected;
 
         struct CallInfo
         {
@@ -170,7 +224,15 @@ bool VariantAlleleSplitter::advance()
         while(pos < _impl->buffered_variants.size())
         {
             Variants & v = _impl->buffered_variants[pos];
-            chr = v.chr;
+            if (v.chr != chr)
+            {
+                break;
+            }
+            if (_impl->project_genotypes && projectGenotypes(v, _impl->keep_hom_ref, projected))
+            {
+                ++pos;
+                continue;
+            }
 
             n_samples = std::max(n_samples, v.calls.size());
 
@@ -360,6 +422,10 @@ bool VariantAlleleSplitter::advance()
         {
             _impl->output_variants.push_back(cur);
         }
+        // Merge the two coordinate-sorted lists before passing records downstream.
+        _impl->output_variants.merge(projected, [](const Variants &a, const Variants &b) {
+            return a.pos < b.pos;
+        });
     }
 
     if (_impl->output_variants.empty())

@@ -13,7 +13,7 @@ echo "# Somatic comparison test for ${HCVERSION} from ${HCDIR}"
 
 TMP_OUT=`mktemp -t sompy.XXXXXXXXXX`
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/chr21.fa \
 			 	  ${DIR}/../../example/sompy/PG_admix_truth_snvs.vcf.gz \
 			 	  ${DIR}/../../example/sompy/strelka_admix_snvs.vcf.gz \
 			 	  -o ${TMP_OUT} -P"
@@ -36,7 +36,7 @@ echo "# Somatic comparison test with FP regions for ${HCVERSION} from ${HCDIR}"
 
 TMP_OUT=`mktemp -t sompy.XXXXXXXXXX`
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/chr21.fa \
 			 	  ${DIR}/../../example/sompy/PG_admix_truth_snvs.vcf.gz \
 			 	  ${DIR}/../../example/sompy/strelka_admix_snvs.vcf.gz \
 			 	  -o ${TMP_OUT} -P -f ${DIR}/../../example/sompy/FP_admix.bed.gz --count-unk"
@@ -59,7 +59,7 @@ echo "# Somatic comparison test with FP regions + fixchr_truth for ${HCVERSION} 
 
 TMP_OUT=`mktemp -t sompy.XXXXXXXXXX`
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/chr21.fa \
 			 	  ${DIR}/../../example/sompy/PG_admix_truth_snvs_nochr.vcf.gz \
 			 	  ${DIR}/../../example/sompy/strelka_admix_snvs.vcf.gz \
                   --fix-chr-truth \
@@ -79,7 +79,7 @@ fi
 
 #####
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/chr21.fa \
 			 	  ${DIR}/../../example/sompy/PG_admix_truth_snvs.vcf.gz \
 			 	  ${DIR}/../../example/sompy/strelka_admix_snvs.vcf.gz \
 			 	  -o ${TMP_OUT} -P --feature-table hcc.strelka.indel"
@@ -109,7 +109,7 @@ echo "# Somatic comparison test with FP regions + fixchr_truth + fixchr_query fo
 
 TMP_OUT=`mktemp -t sompy.XXXXXXXXXX`
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/chr21.fa \
                   ${DIR}/../../example/sompy/PG_admix_truth_snvs_nochr.vcf.gz \
                   ${DIR}/../../example/sompy/strelka_admix_snvs_nochr.vcf.gz \
                   --fixchr-truth \
@@ -133,7 +133,7 @@ echo "# Somatic comparison test with FP regions + automatic fixchr_query (no chr
 
 TMP_OUT=`mktemp -t sompy.XXXXXXXXXX`
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/chr21.fa \
                   ${DIR}/../../example/sompy/PG_admix_truth_snvs_nochr.vcf.gz \
                   ${DIR}/../../example/sompy/strelka_admix_snvs_nochr.vcf.gz \
                   -o ${TMP_OUT} -P -f ${DIR}/../../example/sompy/FP_admix_nochr.bed.gz --count-unk"
@@ -156,7 +156,7 @@ echo "# Somatic comparison test with FP regions + automatic fixchr_query (chr pr
 
 TMP_OUT=`mktemp -t sompy.XXXXXXXXXX`
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/chr21.fa \
                   ${DIR}/../../example/sompy/PG_admix_truth_snvs.vcf.gz \
                   ${DIR}/../../example/sompy/strelka_admix_snvs.vcf.gz \
                   -o ${TMP_OUT} -P -f ${DIR}/../../example/sompy/FP_admix_nochr.bed.gz --count-unk"
@@ -179,7 +179,7 @@ echo "# Somatic comparison test with FP regions + automatic fixchr_query (chr pr
 
 TMP_OUT=`mktemp -t sompy.XXXXXXXXXX`
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/chr21.fa \
                   ${DIR}/../../example/sompy/PG_admix_truth_snvs_nochr.vcf.gz \
                   ${DIR}/../../example/sompy/strelka_admix_snvs.vcf.gz \
                   -o ${TMP_OUT} -P -f ${DIR}/../../example/sompy/FP_admix_nochr.bed.gz --count-unk"
@@ -202,7 +202,7 @@ echo "# Somatic comparison test with FP regions + automatic fixchr_query (chr pr
 
 TMP_OUT=`mktemp -t sompy.XXXXXXXXXX`
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/chr21.fa \
                   ${DIR}/../../example/sompy/PG_admix_truth_snvs.vcf.gz \
                   ${DIR}/../../example/sompy/strelka_admix_snvs_nochr.vcf.gz \
                   -o ${TMP_OUT} -P -f ${DIR}/../../example/sompy/FP_admix_nochr.bed.gz --count-unk"
@@ -225,7 +225,7 @@ echo "# Somatic comparison test with custom confidence interval leve for ${HCVER
 
 TMP_OUT=`mktemp -t sompy.XXXXXXXXXX`
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/chr21.fa \
 			 	  ${DIR}/../../example/sompy/PG_admix_truth_snvs.vcf.gz \
 			 	  ${DIR}/../../example/sompy/strelka_admix_snvs.vcf.gz \
 			 	  -o ${TMP_OUT} -P --ci-level 0.99"
@@ -248,7 +248,7 @@ echo "# Somatic comparison test with FP regions + feature table + happy-stats fo
 
 TMP_OUT=`mktemp -t sompy.XXXXXXXXXX`
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/happy/hg38.chr21.fa \
 			 	  ${DIR}/../../example/sompy/PG_admix_truth_grch38_snvs.vcf.gz \
 			 	  ${DIR}/../../example/sompy/strelka_grch38_admix_pass_snvs.vcf.gz \
 			 	  -o ${TMP_OUT} -P -f ${DIR}/../../example/sompy/FP_admix_grch38.bed.gz \
@@ -279,7 +279,7 @@ echo "# Somatic comparison test with FP regions + feature table + happy-stats fo
 
 TMP_OUT=`mktemp -t sompy.XXXXXXXXXX`
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/happy/hg38.chr21.fa \
 			 	  ${DIR}/../../example/sompy/PG_admix_truth_grch38_indels.vcf.gz \
 			 	  ${DIR}/../../example/sompy/strelka_grch38_admix_pass_indels.vcf.gz \
 			 	  -o ${TMP_OUT} -P -f ${DIR}/../../example/sompy/FP_admix_grch38.bed.gz \
@@ -310,7 +310,7 @@ echo "# Somatic comparison test with FP regions + feature table + AF stratificat
 
 TMP_OUT=`mktemp -t sompy.XXXXXXXXXX`
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/happy/hg38.chr21.fa \
                   ${DIR}/../../example/sompy/PG_admix_truth_grch38_snvs.vcf.gz \
                   ${DIR}/../../example/sompy/strelka_grch38_admix_pass_snvs.vcf.gz \
                   -o ${TMP_OUT} -P -f ${DIR}/../../example/sompy/FP_admix_grch38.bed.gz \
@@ -334,7 +334,7 @@ echo "# Somatic comparison test with FP regions + feature table + AF stratificat
 
 TMP_OUT=`mktemp -t sompy.XXXXXXXXXX`
 
-CMD="${PYTHON} ${HCDIR}/som.py \
+CMD="${PYTHON} ${HCDIR}/som.py -r ${DIR}/../../example/happy/hg38.chr21.fa \
                   ${DIR}/../../example/sompy/PG_admix_truth_grch38_indels.vcf.gz \
                   ${DIR}/../../example/sompy/strelka_grch38_admix_pass_indels.vcf.gz \
                   -o ${TMP_OUT} -P -f ${DIR}/../../example/sompy/FP_admix_grch38.bed.gz \

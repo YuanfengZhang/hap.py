@@ -5,15 +5,13 @@ Somatic Variant Benchmarking Tool
 
 This tool compares variants by location and alleles (using bcftools isec).
 
-The input are a truth and a query file. Optionally, false-positive regions
-can be specified.
+The input are a truth and a query file. Optionally, false-positive regions can be specified.
 
 Counting works as follows:
 
 *  Variants that are in both files count as true positives (tp). 
 *  Variants that are only in the query become false positives or unknowns
-    -  if FP regions are specified, query-only files in these regions become fp,
-       and other calls become unknowns (unk)
+    -  if FP regions are specified, query-only files in these regions become fp, and other calls become unknowns (unk)
     -  if no FP regions are specified, all query-only variants become FPs
 *  Variants only in the truth file become false-negatives.
 
@@ -24,10 +22,7 @@ We compute the following metrics:
 *  Precision: `precision = tp/(tp + fp)`
 *  Not assessed: `na = unk/total(query)`
 
-Confidence intervals for relative recall and precision are calculated based on
-the Jeffreys method for binomial proportions. The lower and upper bound for both
-metrics is reported as `recall_lower`, `recall_upper` and `precision_lower`,
-`precision_upper`, respectively.
+Confidence intervals for relative recall and precision are calculated based on the Jeffreys method for binomial proportions. The lower and upper bound for both metrics is reported as `recall_lower`, `recall_upper` and `precision_lower`, `precision_upper`, respectively.
 
 ```
 ${HAPPY}/bin/som.py example/sompy/PG_admix_truth_snvs.vcf.gz \ 
@@ -44,40 +39,27 @@ ls test.*
 test.stats.csv
 ```
 
-It is possible to stratify the unknown / FP variants using *ambiguity regions*.
-These regions can be given as a bed file with at least four columns, e.g.:
+It is possible to stratify the unknown / FP variants using *ambiguity regions*. These regions can be given as a bed file with at least four columns, e.g.:
 
 ```
 chr1    0   10000   *   all_n
 ```
 
-This would define an ambiguity region named all_n. All variants falling into 
-these regions will be counted as ambi in the table above. The command line
-option `--explain_ambiguous` will show how many calls were captured by each 
-region type.
+This would define an ambiguity region named all_n. All variants falling into these regions will be counted as ambi in the table above. The command line option `--explain_ambiguous` will show how many calls were captured by each region type.
 
 ## Feature Tables
 
-A feature table is a CSV file which contains all variant locations in truth and query together with
-their status in a "tag" column (TP/FP/FN/UNK/AMBI). We implement feature tables for some common
-variant callers and truth set types.
+A feature table is a CSV file which contains all variant locations in truth and query together with their status in a "tag" column (TP/FP/FN/UNK/AMBI). We implement feature tables for some common variant callers and truth set types.
 
 For more information, see [/src/python/Somatic/\_\_init\_\_.py](/src/python/Somatic/\_\_init\_\_.py).
 
 ## ROC Curves
 
-Som.py can create ROC curve data based on feature tables. This is implemented using 
-the `--roc` switch. Different variant callers produce different features, and therefore
-might require different feature tables to be computed -- the `--roc` switch therefore
-overrides the setting in `--feature-table`.
+Som.py can create ROC curve data based on feature tables. This is implemented using the `--roc` switch. Different variant callers produce different features, and therefore might require different feature tables to be computed -- the `--roc` switch therefore overrides the setting in `--feature-table`.
 
 ## Stratification by allele frequency
 
-If the feature table contains columns for an expected and an observed allele frequency,
-we can stratify precision and recall into AF bins. This feature requires a feature 
-table to be selected using `--feature-table` or `--roc`. The columns from which to obtain
-the AF values for TP/FN can be selected using `--af-truth`, and the columns for FP/UNK/AMBI,
-are selected using `--af-query`.
+If the feature table contains columns for an expected and an observed allele frequency, we can stratify precision and recall into AF bins. This feature requires a feature table to be selected using `--feature-table` or `--roc`. The columns from which to obtain the AF values for TP/FN can be selected using `--af-truth`, and the columns for FP/UNK/AMBI, are selected using `--af-query`.
 
 ## All Options
 

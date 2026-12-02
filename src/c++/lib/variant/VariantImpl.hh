@@ -114,6 +114,8 @@ struct VariantReaderImpl
 
     // return homref / no-call variants
     bool returnHomref;
+    std::string owned_chr;
+    int64_t owned_start = -1, owned_end = -1;
 
     // validate ref alleles
     FastaFile ref;

@@ -86,7 +86,8 @@ def preprocess(vcf_input,
                filter_nonref=True,
                convert_gvcf_to_vcf=False,
                invalid_output: str | None = None,
-               keep_duplicates: bool = False):
+               keep_duplicates: bool = False,
+               keep_hom_ref: bool = False):
     """ Preprocess a single VCF file
 
     :param vcf_input: input file name
@@ -223,7 +224,8 @@ def preprocess(vcf_input,
                                               window=windowsize,
                                               leftshift=leftshift,
                                               decompose=decompose,
-                                              haploid_x=gender == "male")
+                                              haploid_x=gender == "male",
+                                              keep_hom_ref=keep_hom_ref)
         if not keep_duplicates:
             deduplicate(vcf_output)
     finally:
@@ -264,7 +266,8 @@ def preprocessWrapper(args):
                args.somatic_allele_conversion,
                convert_gvcf_to_vcf=args.convert_gvcf_to_vcf,
                invalid_output=args.output + '.invalid.vcf.gz' if args.output_invalid else None,
-               keep_duplicates=args.keep_duplicates)
+               keep_duplicates=args.keep_duplicates,
+               keep_hom_ref=args.keep_hom_ref)
 
     elapsed = time.time() - starttime
     logging.info("preprocess for %s -- time taken %.2f" % (args.input, elapsed))
@@ -273,6 +276,8 @@ def preprocessWrapper(args):
 def updateArgs(parser):
     """ update command line parser with preprocessing args """
 
+    parser.add_argument('--keep-hom-ref', action='store_true',
+                        help='Keep explicit reference genotypes at concrete ALT alleles during normalization.')
     parser.add_argument('--keep-duplicates', action='store_true', default=False,
                         help='Disable final full-record deduplication; retain historical norm behavior.')
 

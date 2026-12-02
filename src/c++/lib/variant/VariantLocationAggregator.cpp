@@ -208,6 +208,18 @@ void VariantLocationAggregator::add(Variants const & vs)
             }
         }
 
+        if (_impl->aggregationtype == aggregate_hetalt && vs_has_call && back_has_call &&
+            (vs.calls[i].phased || back.calls[i].phased))
+        {
+            const auto &x = vs.calls[i];
+            const auto &y = back.calls[i];
+            if (!x.phased || !y.phased || x.formats["PS"] != y.formats["PS"] ||
+                !x.isHet() || !y.isHet() || (x.gt[0] > 0) == (y.gt[0] > 0))
+            {
+                _impl->buffered_variants.push_back(vs);
+                return;
+            }
+        }
         switch(_impl->aggregationtype)
         {
             case aggregate_nocall:

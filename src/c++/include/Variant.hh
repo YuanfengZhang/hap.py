@@ -406,7 +406,7 @@ public:
      */
     bool add(VariantReader & source,
             VariantBufferMode bt,
-            int64_t param = 0
+            int64_t param = 0, int64_t *first_input_pos = nullptr
            );
 
     /** add refvar record to a given variant */

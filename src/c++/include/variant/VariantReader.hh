@@ -75,6 +75,9 @@ public:
     void setReturnHomref(bool homref=true);
     bool getReturnHomref() const;
 
+    /** Select records by original position in a closed interval; negative endpoints are unbounded. */
+    void setInputRange(const std::string &chr, int64_t start, int64_t end);
+
     /**
      * @brief change GTs on chrX/Y to be diploid for matching
      *

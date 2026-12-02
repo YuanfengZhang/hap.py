@@ -192,6 +192,28 @@ bool VariantPrimitiveSplitter::advance()
                 continue;
             }
 
+            if (input_variation.size() == 1 && !v.anyAmbiguous() &&
+                std::any_of(v.calls.begin(), v.calls.end(), [](const Call &c) {
+                    return c.phased || c.isHomref() || c.isHalfcall() || c.ngt == 1;
+                }))
+            {
+                std::list<RefVar> atoms;
+                realignRefVar(*_impl->ref_fasta, v.chr.c_str(), input_variation.front(), _impl->aln.get(), atoms);
+                for (const auto &atom : atoms)
+                {
+                    Variants row = v;
+                    row.variation.front() = atom;
+                    row.pos = atom.start;
+                    row.len = atom.end - atom.start + 1;
+                    if (!row.len)
+                    {
+                        --row.pos;
+                        row.len = 1;
+                    }
+                    _impl->output_variants.push(row);
+                }
+                continue;
+            }
             // remove all homref calls and add them
             Variants v_homref = v;
             // these get passed on by v_homref

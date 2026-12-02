@@ -5,6 +5,18 @@
 ##############################################################
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+# Only an explicit test reference enables the external hg19 cases.
+unset HGREF HG19
+if [[ -n ${HAPPY_TEST_HG19:-} ]]; then
+    HG19=$(realpath -- "$HAPPY_TEST_HG19") || exit 1
+    export HG19
+    if [[ ! -r "$HG19" || ! -s "$HG19.fai" ]] || ! awk '$1=="chr1" && $2==249250621 {a=1} $1=="chr21" && $2==48129895 {b=1} END {exit !(a && b)}' "$HG19.fai"; then
+        echo "HAPPY_TEST_HG19 requires an indexed hg19 FASTA with chr1 and chr21." >&2
+        exit 1
+    fi
+else
+    echo "External hg19 cases skipped. Set HAPPY_TEST_HG19 to run them."
+fi
 . ${DIR}/detect_vars.sh
 
 ##############################################################
@@ -22,6 +34,9 @@ else
 fi
 
 ##############################################################
+# Check coordinate order, partition boundaries, and indexed region queries.
+bash "${DIR}/run_preprocess_order_test.sh" || exit 1
+
 # I/O and launcher-argument regression tests
 ##############################################################
 
@@ -86,13 +101,8 @@ fi
 # Test Hapcmp
 ##############################################################
 
-/bin/bash ${DIR}/run_hapcmp_test.sh
-
-if [[ $? -ne 0 ]]; then
-	echo "Hapcmp test FAILED!"
-	exit 1
-else
-	echo "Hapcmp test SUCCEEDED!"
+if [[ -n $HG19 ]]; then
+    bash "$DIR/run_hapcmp_test.sh" || exit 1
 fi
 
 ##############################################################
@@ -190,14 +200,12 @@ fi
 # Test Hap.py variant decomposition into primitives
 ##############################################################
 
-/bin/bash ${DIR}/run_decomp_test.sh
-
-if [[ $? -ne 0 ]]; then
-	echo "Variant decomposition test FAILED!"
-	exit 1
-else
-	echo "Variant decomposition test SUCCEEDED!"
+bash "$DIR/hg38/run_hg38_decomp_test.sh" || exit 1
+if [[ -n $HG19 ]]; then
+    bash "$DIR/hg19/run_decomp_test.sh" || exit 1
 fi
+
+echo "Variant decomposition test SUCCEEDED!"
 
 ##############################################################
 # Test contig length calculation
@@ -241,26 +249,16 @@ fi
 # Test Hap.py on tricky test cases
 ##############################################################
 
-/bin/bash ${DIR}/run_giab_test.sh
-
-if [[ $? -ne 0 ]]; then
-	echo "Tricky indel test FAILED!"
-	exit 1
-else
-	echo "Tricky indel test SUCCEEDED!"
+if [[ -n $HG19 ]]; then
+    bash "$DIR/run_giab_test.sh" || exit 1
 fi
 
 ##############################################################
 # Test Performance + Consistency
 ##############################################################
 
-/bin/bash ${DIR}/run_performance_test.sh
-
-if [[ $? -ne 0 ]]; then
-	echo "Performance / Consistency test FAILED!"
-	exit 1
-else
-	echo "Performance / Consistency test SUCCEEDED!"
+if [[ -n $HG19 ]]; then
+    bash "$DIR/run_performance_test.sh" || exit 1
 fi
 
 ##############################################################

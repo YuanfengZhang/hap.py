@@ -47,7 +47,7 @@ namespace variant {
  */
 bool AbstractVariantProcessingStep::add(VariantReader & source,
         VariantBufferMode bt,
-        int64_t param
+        int64_t param, int64_t *first_input_pos
        )
 {
     int64_t end = -1;
@@ -154,6 +154,10 @@ bool AbstractVariantProcessingStep::add(VariantReader & source,
 #ifdef DEBUG_VARIANTPROCESSOR
         std::cerr << "\t adding " << v << "\n";
 #endif
+        if (count == 0 && first_input_pos)
+        {
+            *first_input_pos = v.pos;
+        }
         add(v);
         ++count;
     }
@@ -215,13 +219,14 @@ struct VariantProcessor::VariantProcessorImpl
     VariantProcessorImpl() : source(NULL) {}
     VariantProcessorImpl(VariantProcessorImpl const & rhs) :
         mode(rhs.mode),
-        param(rhs.param),
+        param(rhs.param), first_input_pos(rhs.first_input_pos),
         source(rhs.source),
         processing_steps(rhs.processing_steps),
         output_queue(rhs.output_queue) {}
 
     VariantBufferMode mode;
     int64_t param;
+    int64_t first_input_pos = -1;
     VariantReader * source;
     std::list< AbstractVariantProcessingStep * > processing_steps;
     std::list<Variants> output_queue;
@@ -333,6 +338,11 @@ Variants & VariantProcessor::current()
  * @brief Advance one line
  * @return true if a variant was retrieved, false otherwise
  */
+int64_t VariantProcessor::blockStart() const
+{
+    return _impl->first_input_pos;
+}
+
 bool VariantProcessor::advance()
 {
     if(!_impl->output_queue.empty())
@@ -372,7 +382,7 @@ bool VariantProcessor::advance()
             // feed from source if we have one
             if(_impl->source)
             {
-                any_variants_left = _impl->processing_steps.front()->add(*(_impl->source), _impl->mode, _impl->param);
+                any_variants_left = _impl->processing_steps.front()->add(*(_impl->source), _impl->mode, _impl->param, &_impl->first_input_pos);
             }
             else
             {

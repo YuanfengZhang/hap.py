@@ -67,6 +67,7 @@ VariantReader::VariantReader(VariantReader const & rhs)
     _impl->applyFilters = rhs._impl->applyFilters;
     _impl->applyFiltersPerSample = rhs._impl->applyFiltersPerSample;
     _impl->returnHomref = rhs._impl->returnHomref;
+    setInputRange(rhs._impl->owned_chr, rhs._impl->owned_start, rhs._impl->owned_end);
     _impl->buffered_variants = rhs._impl->buffered_variants;
 }
 
@@ -100,6 +101,7 @@ VariantReader const & VariantReader::operator=(VariantReader const & rhs)
     _impl->applyFilters = rhs._impl->applyFilters;
     _impl->applyFiltersPerSample = rhs._impl->applyFiltersPerSample;
     _impl->returnHomref = rhs._impl->returnHomref;
+    setInputRange(rhs._impl->owned_chr, rhs._impl->owned_start, rhs._impl->owned_end);
     _impl->buffered_variants = rhs._impl->buffered_variants;
     return *this;
 }
@@ -319,6 +321,13 @@ Variants & VariantReader::current()
     }
 }
 
+void VariantReader::setInputRange(const std::string &chr, int64_t start, int64_t end)
+{
+    _impl->owned_chr = chr;
+    _impl->owned_start = start;
+    _impl->owned_end = end;
+}
+
 bool VariantReader::advance()
 {
     if (_impl->seek_exhausted) return false;
@@ -332,7 +341,27 @@ bool VariantReader::advance()
         return true;
     }
 
-    int nl = bcf_sr_next_line(_impl->files);
+    int nl;
+    while ((nl = bcf_sr_next_line(_impl->files)) > 0 && !_impl->owned_chr.empty())
+    {
+        const auto &sample = _impl->samples.front();
+        const auto &r = _impl->files->readers[sample.ireader];
+        const auto *record = bcf_sr_get_line(_impl->files, sample.ireader);
+        if (!record)
+        {
+            continue;
+        }
+        if (_impl->owned_chr != bcf_hdr_id2name(r.header, record->rid) ||
+            (_impl->owned_end >= 0 && record->pos > _impl->owned_end))
+        {
+            _impl->seek_exhausted = true;
+            return false;
+        }
+        if (record->pos >= _impl->owned_start)
+        {
+            break;
+        }
+    }
     if (nl <= 0)
     {
         if (_impl->files->errnum) error("VCF/BCF read failed: %s", bcf_sr_strerror(_impl->files->errnum));
@@ -819,7 +848,7 @@ bool VariantReader::advance()
                                                                               isample);
                     if(values.empty())
                     {
-                        // TODO warn?
+                        continue;
                     }
                     if(values.size() == 1)
                     {

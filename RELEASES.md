@@ -1,9 +1,15 @@
 # Hap.py Release Notes / Change Log
 
+## v0.3.16-beta
+* [#160](https://github.com/Illumina/hap.py/issues/160): Parallel `pre.py` uses the original POS to assign each record to one worker. That worker writes all its atoms, even across partition boundaries. This avoids extra copies with `--keep-duplicates`. Native `preprocess` keeps output sorted across blocks after decomposition and left alignment. Checked VCF and BCF records and indexed queries.
+* Added `--keep-hom-ref` to `pre.py` and native `preprocess` to retain explicit reference genotypes at concrete ALT alleles. During decomposition, reference calls produce the same atoms as calls carrying that ALT; reference-only records remain filtered by default.
+* Fixed haplotype order during decomposition and same-position merging, independently of `--keep-hom-ref`. Unphased calls remain unphased, and missing phase sets (`PS`) are no longer written as zero.
+* Added tests for `pre.py` and `preprocess` covering phased and unphased calls, partial missingness, haploid calls, and shared multi-sample records. Targeted tests passed; the full historical suite was not verified without the matching hg19 reference.
+
 ## v0.3.16-alpha
 * Customized alpha for [nf-core/variantbenchmarking](https://github.com/nf-core/variantbenchmarking).
 * Migrated from Python 2 to Python 3 and updated dependencies and container builds.
-* Fixed reference metadata, GT/AD safety, duplicate records, and metric edge cases; added regression coverage.
+* Fixed and tested reference metadata handling, GT/AD validation, duplicate-record handling, and metric edge cases.
 * Added optional invalid-record quarantine (`--output-invalid`) and updated usage documentation.
 * Alpha release: validate results with your own inputs; full historical-suite equivalence is not established.
 

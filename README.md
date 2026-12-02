@@ -1,16 +1,11 @@
 Haplotype Comparison Tools
 ==========================
 
-> [!IMPORTANT]
-> This is a customized version of hap.py for [nf-core/variantbenchmarking](https://github.com/nf-core/variantbenchmarking), addressing upstream issues and improving compatibility with Python 3 and current dependencies.
-> The original version can be found [here](https://github.com/Illumina/hap.py).
+> [!IMPORTANT] This is a customized version of hap.py for [nf-core/variantbenchmarking](https://github.com/nf-core/variantbenchmarking), addressing upstream issues and improving compatibility with Python 3 and current dependencies. The original version can be found [here](https://github.com/Illumina/hap.py).
 
 Original author: Peter Krusche <pkrusche@illumina.com>
 
-These tools benchmark variant calls against gold-standard truth datasets using
-[HTSlib](https://github.com/samtools/htslib). This customized version retains the
-truth-first, query-second CLI and adds Python 3 support, compatibility fixes,
-invalid-record quarantine, and complete-record deduplication.
+These tools benchmark variant calls against gold-standard truth datasets using [HTSlib](https://github.com/samtools/htslib). This customized version retains the truth-first, query-second CLI and adds Python 3 support, compatibility fixes, invalid-record quarantine, and complete-record deduplication.
 
 ```bash
 mkdir -p results/scratch
@@ -19,9 +14,7 @@ hap.py truth.vcf.gz query.vcf.gz \
   --engine vcfeval --threads 4 --scratch-prefix results/scratch -V
 ```
 
-Use `--engine xcmp` for the default haplotype comparison engine. The `vcfeval`
-engine requires RTG and Java; the source-built Docker image includes them.
-See [Usage](#usage) for input requirements and current output names.
+Use `--engine xcmp` for the default haplotype comparison engine. The `vcfeval` engine requires RTG and Java; the source-built Docker image includes them. See [Usage](#usage) for input requirements and current output names.
 
 ## Contents
 
@@ -44,19 +37,9 @@ See [Usage](#usage) for input requirements and current output names.
 ## Motivation
 ### Complex variant comparison
 
-A major challenge when comparing VCF files for diploid samples is the handling
-of complex variant representations. In a VCF file, we describe two haplotype
-sequences by means of REF-ALT pairs and genotypes. These variant calls do not
-uniquely represent the haplotype sequences: since alignments are always not unique
-even when using a fixed set of gap and substitution scores,
-different variant calling methods may produce different variant representations.
-While some of these representational differences can be handled using
-pre-processing of VCF files (e.g. variant trimming and left-shifting), others
-cannot be fixed easily.
+A major challenge when comparing VCF files for diploid samples is the handling of complex variant representations. In a VCF file, we describe two haplotype sequences by means of REF-ALT pairs and genotypes. These variant calls do not uniquely represent the haplotype sequences: since alignments are always not unique even when using a fixed set of gap and substitution scores, different variant calling methods may produce different variant representations. While some of these representational differences can be handled using pre-processing of VCF files (e.g. variant trimming and left-shifting), others cannot be fixed easily.
 
-In addition to comparing VCF records individually, we produce a graph-based representation
-of the VCF alleles, create all possible haplotype sequences, and compare
-these by alignment / exact matching. Here is an example where this is needed:
+In addition to comparing VCF records individually, we produce a graph-based representation of the VCF alleles, create all possible haplotype sequences, and compare these by alignment / exact matching. Here is an example where this is needed:
 
 *Variant representation 1 (shown in purple in the image below):*
 
@@ -75,43 +58,17 @@ chrQ  19    T    TGTGTG          0/1
 
 ![](doc/rep_ex.PNG)
 
-Both representations in this example are able to produce the same alt sequences,
-but we are not able to match them up with standard VCF tools. In particular,
-we can see from this example that the second representation actually may allow us
-to create two different sets of alt sequences if they are part of unphased
-heterozygous variant calls. When we don't know the phasing
-of our variants, the insertions could have occurred on different haplotypes when using
-representation 2.
+Both representations in this example are able to produce the same alt sequences, but we are not able to match them up with standard VCF tools. In particular, we can see from this example that the second representation actually may allow us to create two different sets of alt sequences if they are part of unphased heterozygous variant calls. When we don't know the phasing of our variants, the insertions could have occurred on different haplotypes when using representation 2.
 
-With this tool, we can produce all haplotypes sequences by enumerating paths
-through a reference graph. By finding the paths / alt alleles that are
-consistent between two VCFs files we can produce accurate benchmarking
-numbers for comparing a VCF to a gold standard truth set.
-See [doc/spec.md](doc/spec.md) for more information.
+With this tool, we can produce all haplotypes sequences by enumerating paths through a reference graph. By finding the paths / alt alleles that are consistent between two VCFs files we can produce accurate benchmarking numbers for comparing a VCF to a gold standard truth set. See [doc/spec.md](doc/spec.md) for more information.
 
-An alternative method to compare  complex variant calls is implemented in
-[RTG vcfeval](https://github.com/RealTimeGenomics/rtg-tools). It is possible
-to use vcfeval with hap.py, and to use hap.py only for pre-processing,
-stratification and counting.
+An alternative method to compare  complex variant calls is implemented in [RTG vcfeval](https://github.com/RealTimeGenomics/rtg-tools). It is possible to use vcfeval with hap.py, and to use hap.py only for pre-processing, stratification and counting.
 
-The comparison method in vcfeval is more sophisticated than ours and can
-resolve some corner cases more accurately.
-For whole-genome comparisons, the difference between the two benchmarking
-methods is small, but when focusing on difficult subsets of the genome or
-when using variant calling methods that produce many complex variant calls,
-these corner cases can become relevant. Moreover, when benchmarking against
-gold-standard datasets that cover difficult regions of the genome (e.g.
-[Platinum Genomes](http://www.illumina.com/platinumgenomes/)), the more complicated
-subsets of the genome will be responsible for most of the difference between
-methods.
+The comparison method in vcfeval is more sophisticated than ours and can resolve some corner cases more accurately. For whole-genome comparisons, the difference between the two benchmarking methods is small, but when focusing on difficult subsets of the genome or when using variant calling methods that produce many complex variant calls, these corner cases can become relevant. Moreover, when benchmarking against gold-standard datasets that cover difficult regions of the genome (e.g. [Platinum Genomes](http://www.illumina.com/platinumgenomes/)), the more complicated subsets of the genome will be responsible for most of the difference between methods.
 
 ### Variant preprocessing
 
-Another component of hap.py is a variant pre-processing method which
-deals with complex variant representations and MNPs. When different callers
-may represent variants using a different number of VCF records, we should
-attempt to count these in a consistent fashion between methods. One example
-is the representation of MNVs as individual SNPs vs. as complex variants.
+Another component of hap.py is a variant pre-processing method which deals with complex variant representations and MNPs. When different callers may represent variants using a different number of VCF records, we should attempt to count these in a consistent fashion between methods. One example is the representation of MNVs as individual SNPs vs. as complex variants.
 
 Consider the following case:
 
@@ -129,51 +86,24 @@ chrQ  17    G      T         0/1
 chrQ  18    G      T         0/1
 ```
 
-If this variant is a false-positive, the first representation would naively
-contribute a single FP record. A variant caller that outputs the second
-representation would instead receive a penalty of three FPs for making
-the same variant call. Overall, the difference between the two representations
-might show significantly when looking at precision levels or false-positive
-rates (since these are relative to the total number of query counts, which
-use the same representations), but become important when we need to compare
-absolute numbers of false-positives. For this case, hap.py can perform a re-alignment
-of REF and ALT alleles on the query VCF, and splits the records into atomic
-variant alleles to produce more granular counts using [pre.py](doc/normalisation.md).
-Left-shifting and trimming are also supported.
+If this variant is a false-positive, the first representation would naively contribute a single FP record. A variant caller that outputs the second representation would instead receive a penalty of three FPs for making the same variant call. Overall, the difference between the two representations might show significantly when looking at precision levels or false-positive rates (since these are relative to the total number of query counts, which use the same representations), but become important when we need to compare absolute numbers of false-positives. For this case, hap.py can perform a re-alignment of REF and ALT alleles on the query VCF, and splits the records into atomic variant alleles to produce more granular counts using [pre.py](doc/normalisation.md). Left-shifting and trimming are also supported.
 
 ### Variant counting
 
-Hap.py includes a module to produce stratified variant counts. Variant types
-are determined using a re-alignment of REF and ALT alleles. This is more reliable
-than only using allele lengths. Consider the following complex deletion.
+Hap.py includes a module to produce stratified variant counts. Variant types are determined using a re-alignment of REF and ALT alleles. This is more reliable than only using allele lengths. Consider the following complex deletion.
 
 ```
 chr1    201586350       .       CTCTCTCTCT      CA
 ```
 
-This complex variant call is equivalent to a deletion, followed by a SNP. Our
-quantification code will recognize this variant as a deletion and a SNP, and will
-count it in both categories (so a TP call for this variant will contribute a
-SNP and an INDEL). This effectively deals with variant calling methods that
-prefer to combine local haplotypes in the same variant records
-(e.g. Freebayes / Platypus), which would otherwise fall into a hard-to-assess
-"COMPLEX" variant call category that varies substantially between
-different variant calling methods.
+This complex variant call is equivalent to a deletion, followed by a SNP. Our quantification code will recognize this variant as a deletion and a SNP, and will count it in both categories (so a TP call for this variant will contribute a SNP and an INDEL). This effectively deals with variant calling methods that prefer to combine local haplotypes in the same variant records (e.g. Freebayes / Platypus), which would otherwise fall into a hard-to-assess "COMPLEX" variant call category that varies substantially between different variant calling methods.
 
 ```
 chr1    201586350       .       CTCTCTCTC       C
 chr1    201586359       .       T               A
 ```
 
-Another feature of the quantification module in hap.py is stratification into
-variant sub-types and into genomic regions. For example, precision and recall
-can be computed at the same time for all
-[GA4GH stratification regions](https://github.com/ga4gh/benchmarking-tools/tree/master/resources/stratification-bed-files),
-and for different INDEL lengths (\<5, 7-15, 16+). Hap.py also calculates
-het-hom and Ti/Tv ratios for all subsets of benchmarked variants.
-Note that all region matching in hap.py is based on reference coordinates
-only. One case where this can lead to counterintuitive results is when considering
-hompolymer insertions:
+Another feature of the quantification module in hap.py is stratification into variant sub-types and into genomic regions. For example, precision and recall can be computed at the same time for all [GA4GH stratification regions](https://github.com/ga4gh/benchmarking-tools/tree/master/resources/stratification-bed-files), and for different INDEL lengths (\<5, 7-15, 16+). Hap.py also calculates het-hom and Ti/Tv ratios for all subsets of benchmarked variants. Note that all region matching in hap.py is based on reference coordinates only. One case where this can lead to counterintuitive results is when considering hompolymer insertions:
 
 ```
 Reference:
@@ -188,56 +118,33 @@ BED for homopolymers:
 1   6
 ```
 
-In this example, the variant call given above would not be captured by the bed region for the
-homopolymers because it is associated with the reference base just before. To account for this,
-the bed intervals need to be expanded to include the padding base just before the regions.
+In this example, the variant call given above would not be captured by the bed region for the homopolymers because it is associated with the reference base just before. To account for this, the bed intervals need to be expanded to include the padding base just before the regions.
 
-Finally, we produce input data for ROC and precision/recall curves. An
-[example](doc/microbench.md) is included.
+Finally, we produce input data for ROC and precision/recall curves. An [example](doc/microbench.md) is included.
 
 ## Upstream issue fixes
 
 This customized version includes targeted changes for the following upstream issues:
 
-- [#159](https://github.com/Illumina/hap.py/issues/159): Output VCF reference
-  metadata and contig names/lengths now reflect the actual reference FASTA used
-  for benchmarking. For example,
-  with `-r T2T-CHM13v2.0.fa`, the output VCF header contains:
+- [#159](https://github.com/Illumina/hap.py/issues/159): Output VCF reference metadata and contig names/lengths now reflect the actual reference FASTA used for benchmarking. For example, with `-r T2T-CHM13v2.0.fa`, the output VCF header contains:
 
   ```vcf
   ##reference=T2T-CHM13v2.0
   ##contig=<ID=chr1,length=248387328>
   ```
 
-  The contig line above assumes that the FASTA index contains `chr1` with length
-  `248387328`. All contig names and lengths come from the FASTA index.
-  The `##reference` identifier
-  uses the reference basename without `.fa`, `.fasta`, `.fa.gz`, or `.fasta.gz`;
-  directory paths are omitted and version dots (such as `v2.0`) are preserved.
-- [#160](https://github.com/Illumina/hap.py/issues/160): Preprocessing removes
-  complete duplicate records by default, while retaining records that differ in
-  annotations or sample fields. Use `--keep-duplicates` to retain the historical
-  behavior.
-- [#169](https://github.com/Illumina/hap.py/issues/169): Added GT allele-index and
-  AD field validation to prevent unsafe processing of invalid records. The optional
-  `--output-invalid` flag quarantines supported invalid GT/AD records with reason
-  reports and continues processing valid records; other malformed input still fails.
-- [#179](https://github.com/Illumina/hap.py/issues/179): Hardened precision, recall,
-  and F1 calculations against zero denominators, and corrected numeric ordering of
-  ROC quality thresholds. Precision uses query TP/(TP+FP), excluding unassessed
-  records. These changes address metric edge cases.
+  The contig line above assumes that the FASTA index contains `chr1` with length `248387328`. All contig names and lengths come from the FASTA index. The `##reference` identifier uses the reference basename without `.fa`, `.fasta`, `.fa.gz`, or `.fasta.gz`; directory paths are omitted and version dots (such as `v2.0`) are preserved.
+- [#160](https://github.com/Illumina/hap.py/issues/160): By default, `pre.py` removes exact duplicates. It keeps records with different annotations or sample fields. Use `--keep-duplicates` to keep exact duplicates from the input.
+
+  In parallel runs, the original POS determines which worker reads each record. Only that worker writes its atoms, even if they fall outside its region. Native `preprocess` writes output in coordinate order across blocks. This keeps left-aligned indels and interleaved atoms in order for VCF and BCF indexing.
+- [#169](https://github.com/Illumina/hap.py/issues/169): Added GT allele-index and AD field validation to prevent unsafe processing of invalid records. The optional `--output-invalid` flag quarantines supported invalid GT/AD records with reason reports and continues processing valid records; other malformed input still fails.
+- [#179](https://github.com/Illumina/hap.py/issues/179): Hardened precision, recall, and F1 calculations against zero denominators, and corrected numeric ordering of ROC quality thresholds. Precision uses query TP/(TP+FP), excluding unassessed records. These changes address metric edge cases.
 
 ## Usage
 
-Examples assume an installed toolchain with its `bin` directory on `PATH`.
-Run `hap.py --help`, `pre.py --help`, or `som.py --help` for the current options.
-Do not invoke the source scripts with Python 2.
+Examples assume an installed toolchain with its `bin` directory on `PATH`. Run `hap.py --help`, `pre.py --help`, or `som.py --help` for the current options. Do not invoke the source scripts with Python 2.
 
-Prepare a reference FASTA with its adjacent `.fai`, sorted BGZF-compressed VCFs
-with TBI/CSI indexes, and a confident-region BED. Reference assembly and contig
-names must match the VCFs. BED coordinates are zero-based and half-open. Select
-the intended sample before benchmarking multi-sample inputs. Reference genomes
-and benchmark datasets are not bundled with the image.
+Prepare a reference FASTA with its adjacent `.fai`, sorted BGZF-compressed VCFs with TBI/CSI indexes, and a confident-region BED. Reference assembly and contig names must match the VCFs. BED coordinates are zero-based and half-open. Select the intended sample before benchmarking multi-sample inputs. Reference genomes and benchmark datasets are not bundled with the image.
 
 ### hap.py
 
@@ -255,9 +162,7 @@ hap.py truth.vcf.gz query.vcf.gz \
 - `-o`: output filename prefix.
 - `--engine`: `xcmp` (default), `vcfeval`, `scmp-somatic`, or `scmp-distance`.
 - `-V`: write the annotated comparison VCF; it is not written by default.
-- `--roc QUAL`: select the quality field for threshold tables (QUAL is default).
-  Use `--no-roc` to disable these tables. Recall and Precision columns can be
-  used to plot a precision-recall curve; Precision is not a false-positive rate.
+- `--roc QUAL`: select the quality field for threshold tables (QUAL is default). Use `--no-roc` to disable these tables. Recall and Precision columns can be used to plot a precision-recall curve; Precision is not a false-positive rate.
 
 Typical reports for the command above:
 
@@ -269,11 +174,7 @@ results/benchmark.roc.all.csv.gz
 results/benchmark.vcf.gz
 ```
 
-Additional stratified ROC tables and VCF indexes may also be produced. Counts and
-metrics depend on the inputs and selected options; historical example numbers
-are not expected results for this version. Recall uses `TRUTH.TP / (TRUTH.TP +
-TRUTH.FN)`; Precision uses `QUERY.TP / (QUERY.TP + QUERY.FP)`, excluding UNK.
-Zero denominators are reported as zero. See [the evaluation guide](doc/happy.md).
+Additional stratified ROC tables and VCF indexes may also be produced. Counts and metrics depend on the inputs and selected options; historical example numbers are not expected results for this version. Recall uses `TRUTH.TP / (TRUTH.TP + TRUTH.FN)`; Precision uses `QUERY.TP / (QUERY.TP + QUERY.FP)`, excluding UNK. Zero denominators are reported as zero. See [the evaluation guide](doc/happy.md).
 
 To quarantine supported invalid GT/AD records and evaluate the remaining records:
 
@@ -283,19 +184,9 @@ hap.py truth.vcf.gz query.vcf.gz \
   --output-invalid --threads 4 --scratch-prefix results/scratch
 ```
 
-This writes `results/benchmark.truth.invalid.vcf.gz` and
-`results/benchmark.query.invalid.vcf.gz`, each with an adjacent `.reasons.tsv`.
-Quarantine scans both inputs before filtering or region selection. Excluding a
-record does not mask the corresponding position in the other input and can
-change benchmark metrics. Parsing, header, compression, and I/O errors still
-fail; an input with no valid records also fails. Existing quarantine outputs are
-not overwritten. Without this flag, invalid records are not quarantined.
+This writes `results/benchmark.truth.invalid.vcf.gz` and `results/benchmark.query.invalid.vcf.gz`, each with an adjacent `.reasons.tsv`. Quarantine scans both inputs before filtering or region selection. Excluding a record does not mask the corresponding position in the other input and can change benchmark metrics. Parsing, header, compression, and I/O errors still fail; an input with no valid records also fails. Existing quarantine outputs are not overwritten. Without this flag, invalid records are not quarantined.
 
-Final preprocessing removes complete duplicate records by default, including
-all sample and annotation fields in the comparison. Different genotypes or
-annotations are retained. `--keep-duplicates` disables final deduplication;
-with `--bcftools-norm`, it retains the historical early allele-based removal,
-so it does not guarantee preservation of every original duplicate.
+Final preprocessing removes complete duplicate records by default, including all sample and annotation fields in the comparison. Different genotypes or annotations are retained. `--keep-duplicates` disables final deduplication; with `--bcftools-norm`, it retains the historical early allele-based removal, so it does not guarantee preservation of every original duplicate.
 
 ### pre.py
 
@@ -307,9 +198,9 @@ TMPDIR="$PWD/results/scratch" pre.py query.vcf.gz results/query.pre.vcf.gz \
   -r reference.fa --threads 4 --output-invalid
 ```
 
-The quarantine file is `results/query.pre.vcf.gz.invalid.vcf.gz`, with an adjacent
-`.reasons.tsv`. `--output-invalid` and `--keep-duplicates` have the same meanings
-as in hap.py. See [normalisation](doc/normalisation.md) for preprocessing controls.
+The quarantine file is `results/query.pre.vcf.gz.invalid.vcf.gz`, with an adjacent `.reasons.tsv`. `--output-invalid` and `--keep-duplicates` have the same meanings as in hap.py.
+
+When normalizing family samples separately, add `--keep-hom-ref` to retain an explicit `0/0` or `0|0` at a site with a concrete ALT allele. Without the flag, normalization filters reference-only records. Phased calls retain their haplotype order with or without the flag. See the [worked example](doc/normalisation.md#explicit-reference-genotypes) for the difference between a reference call and a missing call.
 
 ### som.py
 
@@ -320,16 +211,11 @@ som.py truth.vcf.gz query.vcf.gz \
   -r reference.fa -f confident.bed -o results/somatic
 ```
 
-The main report is `results/somatic.stats.csv`. Calls outside confident regions
-are UNK. See [the somatic comparison guide](doc/sompy.md). The hap.py/pre.py
-quarantine and deduplication flags are not som.py options.
+The main report is `results/somatic.stats.csv`. Calls outside confident regions are UNK. See [the somatic comparison guide](doc/sompy.md). The hap.py/pre.py quarantine and deduplication flags are not som.py options.
 
 ## Workflow integration
 
-For [nf-core/variantbenchmarking](https://github.com/nf-core/variantbenchmarking),
-configure
-`HAPPY_HAPPY` and `HAPPY_PREPY` to use an image built from this source revision,
-following the workflow's configuration and container-registry rules.
+For [nf-core/variantbenchmarking](https://github.com/nf-core/variantbenchmarking), configure `HAPPY_HAPPY` and `HAPPY_PREPY` to use an image built from this source revision, following the workflow's configuration and container-registry rules.
 
 For example, use an absolute shared SIF path in a custom Nextflow configuration:
 
@@ -346,10 +232,7 @@ process {
 }
 ```
 
-Replace the example SIF path with your image path. Set any module-specific
-version override to the output of `hap.py --version`. Load this configuration
-after site settings with `-c` and include the workflow's required inputs and
-analysis parameters.
+Replace the example SIF path with your image path. Set any module-specific version override to the output of `hap.py --version`. Load this configuration after site settings with `-c` and include the workflow's required inputs and analysis parameters.
 
 ## Installation
 
@@ -372,8 +255,7 @@ docker build \
   -t custom-happy:build .
 ```
 
-The image has no ENTRYPOINT: specify `hap.py` after the image name when replacing
-the default help command. For example, from a directory containing `data/`:
+The image has no ENTRYPOINT: specify `hap.py` after the image name when replacing the default help command. For example, from a directory containing `data/`:
 
 ```bash
 mkdir -p results/scratch
@@ -401,9 +283,7 @@ sudo env SINGULARITY_TMPDIR="$PWD/.work/singularity/tmp" \
   singularity build hap.py-py3.sif Singularity.linux64.def
 ```
 
-The definition downloads build dependencies and compiles hap.py on Linux x86-64
-without Docker or a prebuilt hap.py image. You can also build from
-`Singularity.def`.
+The definition downloads build dependencies and compiles hap.py on Linux x86-64 without Docker or a prebuilt hap.py image. You can also build from `Singularity.def`.
 
 Run hap.py with the same input and output directories:
 
@@ -419,17 +299,11 @@ singularity run --cleanenv \
   --scratch-prefix /out/scratch -V
 ```
 
-`singularity run` invokes hap.py. Use `singularity exec IMAGE.sif TOOL ...`
-to run another installed tool.
+`singularity run` invokes hap.py. Use `singularity exec IMAGE.sif TOOL ...` to run another installed tool.
 
 ### Source installation
 
-The build uses CPython 3.14, a preconfigured dependency prefix, and
-private modules in `prefix/lib/hap.py`. `external/bootstrap.sh` provisions the
-current dependencies; `install.py --help` documents installation options.
-Configuration does not download software or execute Git. See the
-[build guide](doc/container-build.md) for dependency provisioning details; adapt
-example paths and tags to your environment.
+The build uses CPython 3.14, a preconfigured dependency prefix, and private modules in `prefix/lib/hap.py`. `external/bootstrap.sh` provisions the current dependencies; `install.py --help` documents installation options. Configuration does not download software or execute Git. See the [build guide](doc/container-build.md) for dependency provisioning details; adapt example paths and tags to your environment.
 
 With dependencies already provisioned:
 
@@ -443,20 +317,12 @@ cmake --build .work/build --parallel 4
 cmake --install .work/build --prefix "$PWD/install"
 ```
 
-Keep dependencies at their configured absolute paths when moving the
-installation directory. For a sanitizer build, use a separate build directory
-with `-DCMAKE_BUILD_TYPE=Debug -DHAPPY_SANITIZERS=ON`. Known historical golden-suite
-differences remain, and some historical integration tests still fail.
+Keep dependencies at their configured absolute paths when moving the installation directory. For a sanitizer build, use a separate build directory with `-DCMAKE_BUILD_TYPE=Debug -DHAPPY_SANITIZERS=ON`. Known historical golden-suite differences remain, and some historical integration tests still fail.
 
 ## System requirements
 
-CMake >=3.24, a C++17 compiler, Boost 1.92, HTSlib/bcftools/samtools 1.24,
-JsonCpp 1.9.8, zlib 1.3.2, and the packages in `happy.requirements.txt`.
-The tested platform is Linux x86-64. This toolchain has not been validated on
-CentOS 5/6, Ubuntu 12.04, Windows, or macOS.
+CMake >=3.24, a C++17 compiler, Boost 1.92, HTSlib/bcftools/samtools 1.24, JsonCpp 1.9.8, zlib 1.3.2, and the packages in `happy.requirements.txt`. The tested platform is Linux x86-64. This toolchain has not been validated on CentOS 5/6, Ubuntu 12.04, Windows, or macOS.
 
-References can use any species and contig naming scheme. Sequence names and
-lengths come from the FASTA/FAI sequence dictionary. Reference precedence is
-explicit `-r`, then `HGREF`, then `HG19`, then the documented fallback; an invalid
-explicit reference is an error. Full legacy integration tests require the exact
-matching hg19 reference.
+References can use any species and contig naming scheme. Sequence names and lengths come from the FASTA/FAI sequence dictionary. Reference precedence is explicit `-r`, then `HGREF`, then `HG19`, then the documented fallback; an invalid explicit reference is an error.
+
+The default decomposition test uses the bundled hg38 chr21 FASTA. At `chr21:9026781-9026782`, it compares two truth SNPs with one query MNV, with and without decomposition. To include the historical cases that need a full hg19 reference, set `HAPPY_TEST_HG19` to the matching FASTA before running the suite. Its `.fai` index must be next to the FASTA.
