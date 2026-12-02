@@ -9,36 +9,13 @@ Build on Linux x86-64 using Docker or Git and Singularity. Network access is req
 
 ## Build with Docker
 
-Clone the Python 3 branch:
-
-```bash
-git clone --branch py3 https://github.com/YuanfengZhang/hap.py.git
-cd hap.py
-```
-
-First, build the dependency image:
-
-```bash
-docker build -f Dockerfile.dependencies -t hap.py-dependencies:py3 .
-```
-
-Then build hap.py using these dependencies:
+From a checkout of `master` or a release, run:
 
 ```bash
 docker build -t hap.py-py3 .
 ```
 
-The dependency image can be reused when rebuilding hap.py after source changes. The application build installs hap.py and runs the native unit tests.
-
-To use a different dependency image or version label, pass build arguments:
-
-```bash
-docker build \
-  --build-arg DEPENDENCY_IMAGE=hap.py-dependencies:py3 \
-  --build-arg HAPPY_VERSION=v0.3.16-alpha \
-  --build-arg SOURCE_REVISION="$(git rev-parse HEAD)" \
-  -t hap.py-py3 .
-```
+Docker caches the toolchain layers across source changes. For a release, pass `--build-arg HAPPY_VERSION="$version"` and `--build-arg SOURCE_REVISION="$(git rev-parse HEAD)"` to the same command. Pushing a version tag runs this build in GitHub Actions, tests the resulting image without network access, then publishes the version tag to GHCR. A manual run tests the image without publishing it.
 
 Check the installed version:
 
@@ -56,34 +33,11 @@ docker run --rm hap.py-py3 som.py --help
 
 ## Test the Docker image
 
-The container test creates a small reference sequence, truth and query VCFs, and a confident-region BED. No additional test data is required.
-
-Run it from the repository directory:
+Run the release checks against the image you built, passing its configured version:
 
 ```bash
-mkdir -p test-results/tmp
-docker run --rm \
-  --user "$(id -u):$(id -g)" --workdir /work \
-  -e TMPDIR=/work/tmp -v "$PWD/test-results:/work" \
-  hap.py-py3 \
-  /opt/python/bin/python3.14 -I /opt/happy-source/src/sh/run_container_smoke.py \
-  --work-dir /work/engines
+docker run --rm --network none hap.py-py3 bash /opt/happy-source/src/sh/test_release_image.sh v0.3.16-beta
 ```
-
-The test runs three comparison engines with one and two threads. It checks variant counts, precision, recall, F1 score, output files, and agreement between thread counts. A successful run prints:
-
-```text
-PASS xcmp threads=1
-PASS xcmp threads=2
-PASS vcfeval threads=1
-PASS vcfeval threads=2
-PASS scmp-somatic threads=1
-PASS scmp-somatic threads=2
-```
-
-Inputs, reports, and per-comparison logs are saved under `test-results/engines`. The `results.json` file lists completed comparisons. The test exits with a nonzero status if a comparison or check fails.
-
-The directory passed to `--work-dir` must not already exist. To repeat the test, choose another directory, such as `/work/engines-2`.
 
 ## Prepare input files
 
@@ -159,15 +113,8 @@ singularity run --cleanenv \
 Run the SIF test, which generates its own input data:
 
 ```bash
-mkdir -p test-results/tmp
 singularity test hap.py-py3.sif
-singularity exec --cleanenv --env TMPDIR=/work/tmp \
-  --bind "$PWD/test-results:/work" --pwd /work hap.py-py3.sif \
-  /opt/python/bin/python3.14 -I /opt/happy-source/src/sh/run_container_smoke.py \
-  --work-dir /work/sif-engines
 ```
-
-A successful run prints the six `PASS` lines listed above. Use a new work directory when repeating the test.
 
 ## Output files
 

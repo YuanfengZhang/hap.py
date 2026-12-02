@@ -241,18 +241,13 @@ Replace the example SIF path with your image path. Set any module-specific versi
 Use the published image:
 
 ```bash
-docker pull ghcr.io/yuanfengzhang/hap.py:v0.3.16-alpha
+docker pull ghcr.io/yuanfengzhang/hap.py:v0.3.16-beta
 ```
 
-To build from source, build the dependency image before the application image:
+Build from the repository root:
 
 ```bash
-docker build -f Dockerfile.dependencies -t custom-happy-dependencies:build .
-
-docker build \
-  --build-arg DEPENDENCY_IMAGE=custom-happy-dependencies:build \
-  --build-arg HAPPY_VERSION="$(git rev-parse --short HEAD)" \
-  -t custom-happy:build .
+docker build -t hap.py:local .
 ```
 
 The image has no ENTRYPOINT: specify `hap.py` after the image name when replacing the default help command. For example, from a directory containing `data/`:
@@ -263,7 +258,7 @@ docker run --rm \
   --user "$(id -u):$(id -g)" --workdir /out \
   -e TMPDIR=/out/scratch -e RTG_MEM=4G \
   -v "$PWD/data:/data:ro" -v "$PWD/results:/out" \
-  ghcr.io/yuanfengzhang/hap.py:v0.3.16-alpha \
+  ghcr.io/yuanfengzhang/hap.py:v0.3.16-beta \
   hap.py /data/truth.vcf.gz /data/query.vcf.gz \
   -r /data/reference.fa -f /data/confident.bed \
   -o /out/benchmark --engine vcfeval --threads 4 \

@@ -31,10 +31,8 @@ jobs:
           set -euo pipefail
           [[ $VERSION =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)(\.[0-9]+)?)?$ ]]
           git merge-base --is-ancestor HEAD origin/master
-          dep=$(cat packaging/dependency-image.txt)
-          [[ $dep == "ghcr.io/${GITHUB_REPOSITORY,,}-dependencies@"* && ${dep##*@} =~ ^sha256:[0-9a-f]{64}$ ]]
           awk -v key="## $VERSION" '{sub(/\r$/, "")} /^## / {on=($0==key); hits+=on; next} on {print; if(NF) lines++} END {if(hits!=1 || !lines) exit 1}' RELEASES.md > "$RUNNER_TEMP/notes.md"
-          printf 'VERSION=%s\nREV=%s\nDEP=%s\nIMAGE=ghcr.io/%s\n' "$VERSION" "$(git rev-parse HEAD)" "$dep" "${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          printf 'VERSION=%s\nREV=%s\nIMAGE=ghcr.io/%s\n' "$VERSION" "$(git rev-parse HEAD)" "${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - name: Authenticate to GHCR
         env:
           TOKEN: ${{ github.token }}
@@ -43,13 +41,19 @@ jobs:
         run: |
           set -euo pipefail
           if [[ $GITHUB_EVENT_NAME == push ]] && docker pull "$IMAGE:$VERSION" 2> "$RUNNER_TEMP/pull.err"; then
-            echo 'ALREADY_PUBLISHED=true' >> "$GITHUB_ENV"
-          else
-            if [[ $GITHUB_EVENT_NAME == push ]]; then
-              grep -Ei 'manifest unknown|manifest.*not found' "$RUNNER_TEMP/pull.err" || { cat "$RUNNER_TEMP/pull.err"; exit 1; }
+            revision=$(docker image inspect "$IMAGE:$VERSION" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
+            if [[ $revision == "$REV" ]]; then
+              echo 'ALREADY_PUBLISHED=true' >> "$GITHUB_ENV"
+            else
+              # Replace only the orphan image from the first beta publication.
+              test "$VERSION" = v0.3.16-beta
+              test "$(docker image inspect "$IMAGE:$VERSION" --format '{{index .RepoDigests 0}}')" = "$IMAGE@sha256:6d67293d393ecd7ea5e839a2716cd9d80c3720e0213cc6f5f1b2ae86eb005ad1"
             fi
-            docker pull "$DEP"
-            docker build --network=none --platform linux/amd64 --build-arg DEPENDENCY_IMAGE="$DEP" \
+          elif [[ $GITHUB_EVENT_NAME == push ]]; then
+            grep -Ei 'manifest unknown|manifest.*not found' "$RUNNER_TEMP/pull.err" || { cat "$RUNNER_TEMP/pull.err"; exit 1; }
+          fi
+          if [[ ${revision:-} != "$REV" ]]; then
+            docker build --platform linux/amd64 \
               --build-arg HAPPY_VERSION="$VERSION" --build-arg SOURCE_REVISION="$REV" -t "$IMAGE:$VERSION" .
           fi
           test "$(docker image inspect "$IMAGE:$VERSION" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$REV"
